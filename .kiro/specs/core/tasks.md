@@ -141,48 +141,48 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
 - [ ] 6. Checkpoint - Ensure all tests pass
   - Run `uv run pytest` in `core/`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. Agent gateway, concierge and forwarded questions
-  - [ ] 7.1 Agent gateway and fake agent
+- [x] 7. Agent gateway, concierge and forwarded questions
+  - [x] 7.1 Agent gateway and fake agent
     - Add `agent.py` with the `AgentGateway` protocol, `FakeAgentGateway` (canned JSON by agent name and fixture) and `KiroAgentGateway`. Only `KiroAgentGateway` imports `kirocrew-client`. Fill in its call shape from `docs/spike.md`. If the spike left it `unverified`, raise `NotImplementedError` at construction.
     - The gateway wraps free text in a delimited data block, states in the prompt that the block is data, and validates output with Pydantic `extra="forbid"` models. Extra or missing fields raise `AgentOutputError` with no repair. A timeout raises `AgentUnavailableError`, mapped to `503 agent_unavailable`.
     - Add the dependency form recorded in the spike with `uv add`. If the spike is `unverified`, use `uv add "kirocrew-client @ git+https://github.com/kirodotdev/KiroCrew#subdirectory=packages/kirocrew-client-py"` from `tech.md`.
     - Write unit tests: instruction-like attendee text stays inside the data block and the instruction part of the prompt is unchanged, extra fields are rejected, a timeout raises the right error.
     - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 20.4_
 
-  - [ ] 7.2 Quote checker and FAQ store
+  - [x] 7.2 Quote checker and FAQ store
     - Add pure `quotes.py` with `quote_in_document` (exact substring after normalizing line endings only).
     - Add the FAQ store: load pairs from `concierge.faq` in the crew folder, add pairs to the `faq` table, normalize (casefold, trim) for matching.
     - Write unit tests for verbatim matches, near misses and FAQ lookup.
     - _Requirements: 9.1, 9.2, 9.5, 10.5, 10.6_
 
-  - [ ]* 7.3 Write property test for the quote gate
+  - [x]* 7.3 Write property test for the quote gate
     - **Property 8: Concierge answers only when the quote is verbatim in the source**
     - Hypothesis test in `tests/test_quotes_props.py` with true substrings and mutated non-substrings, run through the checker and the Concierge decision logic with the fake agent.
     - **Validates: Requirements 9.5, 9.6, 9.17**
 
-  - [ ] 7.4 Concierge service and ask endpoint
+  - [x] 7.4 Concierge service and ask endpoint
     - Implement `ConciergeService.ask` and `POST /events/{slug}/ask`. Order: rate limit (10 per minute per client and event, `429 rate_limited` with `details.retry_after_seconds` and `Retry-After`), length check (1 to 500, else `422 validation_failed`), FAQ, then agent.
     - Define the agent output as a discriminated union (`answer`, `not_covered`, `opinion`, `off_topic`). Accept an answer only if the Quote_Checker accepts its quote. Otherwise, and on `not_covered`, agent unavailable or invalid output, forward the question and return `{"forwarded": true, "question_id": ...}`. Return `503 agent_unavailable` only when forwarding fails.
     - Return `{"refused": "opinion_refused"}` when `concierge.neutral` is true and the agent flags an opinion. Return `{"refused": "out_of_scope"}` for off-topic or instruction-override text. Return `document`, `section` and `quote` untranslated.
     - Write tests that run every case in `samples/study/eval-questions.md` and `samples/campus-election/eval-questions.md` against the fake agent.
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13, 9.14, 9.15, 9.16, 9.18_
 
-  - [ ] 7.5 Question inbox and answers
+  - [x] 7.5 Question inbox and answers
     - Add the inbox with `secrets.token_urlsafe(16)` ids. Implement `GET /questions/{id}` (returns `id`, `status`, `answer` only), `GET /events/{slug}/questions` (organizer, newest first, `status` filter) and `POST /questions/{id}/answer` (organizer, 1 to 2000 characters).
     - Return `409 question_already_answered` and `404 not_found` with `details.resource` `question`. When `add_to_faq` is true, store the pair in the question locale in the app data directory, never in the crew YAML. A later matching question is answered from the FAQ.
     - Store question text as plain text and return it unchanged.
     - Write API tests for the full forward, answer and FAQ-hit flow.
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9_
 
-- [ ] 8. Herald, announcements and scheduler
-  - [ ] 8.1 Herald rendering and notices
+- [x] 8. Herald, announcements and scheduler
+  - [x] 8.1 Herald rendering and notices
     - Add `herald.py`. Render `apps/<crew>/templates/<locale>/<template>.j2` once per crew locale with no agent call, using a Jinja2 environment with `StrictUndefined` and autoescape off. Fall back to the `default_locale` template when one is missing.
     - Pass only the variables in the Template variables table: `title`, `location`, `date_text`, `old_date_text`, `new_date_text`, `start_time`, `end_time`, `tz_label`, `delay_minutes`, `first_session_title`, `first_session_start`, `ends_at`, `overrun_minutes`. Pre-format dates and times as strings in the render locale and event timezone. `delay_minutes` and `overrun_minutes` are integers. A missing or extra variable raises an error naming the template, locale and variable.
     - Wire notices (`occurrence_moved`, `occurrence_skipped`, `delay_notice`) into the exception confirm of 4.6 and the delay apply of 5.5. Add rendered reminder text to the series preview. Never include attendee free text.
     - Write tests with templates in a temp crew folder for both locales, the fallback, and the strict-variable failure.
     - _Requirements: 11.1, 11.2, 11.4, 11.13, 5.9, 8.6_
 
-  - [ ] 8.2 Scheduler and announcements API
+  - [x] 8.2 Scheduler and announcements API
     - Add `scheduler.py` with a `Scheduler` protocol, `ManualScheduler` for tests and `InProcessScheduler` (asyncio loop calling `tick`). Per `docs/spike.md`, if crons can call the backend, add a tick endpoint that reuses the same `tick`. Otherwise the in-process scheduler is the only mode.
     - `tick(now)` marks due `pending` reminders `fired` in one atomic update, appends a `kind` `reminder` announcement with `sent_at` equal to the fire time, and fires each reminder at most once. After a restart it catches up due reminders in `send_at` order and marks reminders of ended occurrences `cancelled` instead of firing them.
     - Implement `GET /events/{slug}/announcements`: newest first, request locale with `locale` field, `since` (strictly later), `limit` 1 to 200 default 50, `{"announcements": []}` when empty, `Cache-Control: no-store`, `404 not_found` for a draft program.

@@ -291,7 +291,7 @@ def test_delay_apply_stores_plan_reschedules_pending_reminders_and_notice(
         applied = client.post(
             f"/api/events/{SLUG}/delay/apply",
             json={"plan": "shift"},
-            headers=ORGANIZER_HEADERS,
+            headers={**ORGANIZER_HEADERS, "Accept-Language": "en"},
         )
         today = client.get(f"/api/events/{SLUG}/today")
         repeated = client.post(
@@ -319,7 +319,10 @@ def test_delay_apply_stores_plan_reschedules_pending_reminders_and_notice(
     ]
     assert applied.json()["reminders_rescheduled"] == 1
     assert applied.json()["notice"]["template"] == "delay_notice"
-    assert "text" not in applied.json()["notice"]
+    assert applied.json()["notice"]["text"] == (
+        "Weekly Study is delayed by 15 minutes. Practice starts at 09:45 WITA. "
+        "The event ends at 10:15 WITA, 15 minutes late."
+    )
     assert today.json()["sessions"][1]["start"] == "2027-01-01T09:45:00+08:00"
     record = store.fetch_one(
         "SELECT json FROM delay_records WHERE slug = ? AND date = ?",
@@ -336,7 +339,17 @@ def test_delay_apply_stores_plan_reschedules_pending_reminders_and_notice(
         "SELECT kind, template, texts FROM announcements WHERE slug = ?",
         (SLUG,),
     )
-    assert tuple(notice) == ("notice", "delay_notice", "{}")
+    assert tuple(notice)[:2] == ("notice", "delay_notice")
+    assert json.loads(notice["texts"]) == {
+        "en": (
+            "Weekly Study is delayed by 15 minutes. Practice starts at 09:45 WITA. "
+            "The event ends at 10:15 WITA, 15 minutes late."
+        ),
+        "id": (
+            "Weekly Study mundur 15 menit. Practice mulai 09:45 WITA. "
+            "Acara selesai 10:15 WITA, molor 15 menit."
+        ),
+    }
     assert store.fetch_one("SELECT 1 FROM delay_previews WHERE slug = ?", (SLUG,)) is None
     assert repeated.status_code == 409
     assert _error_code(repeated) == "no_pending_delay"

@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from typing import Literal, Protocol, cast
 from uuid import uuid4
@@ -16,6 +17,7 @@ from invisible_crew.config import Settings
 from invisible_crew.crew import Crew
 from invisible_crew.delay import Plan, SessionLike, plan_compress, plan_shift
 from invisible_crew.errors import ApiError
+from invisible_crew.herald import HeraldService
 from invisible_crew.models.series import SeriesDef
 from invisible_crew.schedule import derive_min_minutes
 from invisible_crew.store import Store
@@ -104,6 +106,7 @@ class DelayService:
         self.crew = crew
         self.clock = clock
         self.timeline = TimelineService(store, clock)
+        self.herald = HeraldService(crew)
 
     def preview(self, slug: str, minutes: int) -> dict[str, object]:
         event_row = self._event_row(slug)
@@ -152,6 +155,7 @@ class DelayService:
         self,
         slug: str,
         plan_name: Literal["shift", "compress"],
+        locale: str | None = None,
     ) -> dict[str, object]:
         preview_row = self.store.fetch_one(
             "SELECT created_at, timeline_hash, json FROM delay_previews WHERE slug = ?",
@@ -174,7 +178,19 @@ class DelayService:
             raise ApiError(409, "delay_preview_stale")
 
         plan = preview.shift if plan_name == "shift" else preview.compress
+        if plan.ends_at is None:
+            raise RuntimeError("a delay plan must have an end time")
         applied_at = cast(datetime, timeline["now"])
+        contexts = self.herald.delay_context(
+            title=cast(str, timeline["title"]),
+            timezone_name=cast(str, timeline["timezone"]),
+            delay_minutes=preview.minutes,
+            first_session_title=preview.remaining[0].title,
+            first_session_start=plan.sessions[0].start,
+            ends_at=plan.ends_at,
+            overrun_minutes=plan.overrun_minutes,
+        )
+        notice_texts = self.herald.render_all("delay_notice", contexts)
         announcement_id = _new_id("an")
         reminders_rescheduled = self._persist_apply(
             slug=slug,
@@ -184,6 +200,7 @@ class DelayService:
             plan_name=plan_name,
             applied_at=applied_at,
             announcement_id=announcement_id,
+            notice_texts=notice_texts,
         )
 
         applied_timeline = self.timeline.get_today(slug)
@@ -203,6 +220,7 @@ class DelayService:
             "reminders_rescheduled": reminders_rescheduled,
             "notice": {
                 "template": "delay_notice",
+                "text": notice_texts[locale or self.crew.default_locale],
                 "announcement_id": announcement_id,
             },
         }
@@ -217,6 +235,7 @@ class DelayService:
         plan_name: Literal["shift", "compress"],
         applied_at: datetime,
         announcement_id: str,
+        notice_texts: Mapping[str, str],
     ) -> int:
         record = {
             "minutes": preview.minutes,
@@ -242,11 +261,12 @@ class DelayService:
             connection.execute(
                 "INSERT INTO announcements"
                 "(id, slug, kind, template, sent_at, texts, dedupe_key) "
-                "VALUES (?, ?, 'notice', 'delay_notice', ?, '{}', ?)",
+                "VALUES (?, ?, 'notice', 'delay_notice', ?, ?, ?)",
                 (
                     announcement_id,
                     slug,
                     applied_at.isoformat(),
+                    json.dumps(notice_texts, ensure_ascii=False, sort_keys=True),
                     f"delay:{announcement_id}",
                 ),
             )
@@ -400,4 +420,4 @@ def apply_delay(
     payload: DelayApplyRequest,
     request: Request,
 ) -> dict[str, object]:
-    return _service(request).apply(slug, payload.plan)
+    return _service(request).apply(slug, payload.plan, request.state.locale)

@@ -4,10 +4,9 @@ import os
 import sqlite3
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
-from importlib import import_module
 from pathlib import Path
 from threading import RLock
-from typing import Protocol, cast
+from typing import Protocol
 
 SqlValue = str | int | float | bytes | None
 SqlParameters = Sequence[SqlValue] | Mapping[str, SqlValue]
@@ -36,10 +35,12 @@ _SCHEMA = (
         id TEXT PRIMARY KEY,
         slug TEXT NOT NULL,
         occurrence_date TEXT NOT NULL,
+        occurrence_end TEXT,
         template TEXT NOT NULL,
         send_at TEXT NOT NULL,
         state TEXT NOT NULL CHECK (state IN ('pending', 'fired', 'cancelled')),
         fired_at TEXT,
+        texts TEXT,
         UNIQUE (slug, occurrence_date, template),
         FOREIGN KEY (slug) REFERENCES events(slug) ON DELETE CASCADE
     )
@@ -207,22 +208,31 @@ class SqliteStore:
         with self.transaction() as connection:
             for statement in _SCHEMA:
                 connection.execute(statement)
-            connection.execute("PRAGMA user_version = 1")
+            _ensure_column(connection, "reminders", "occurrence_end", "TEXT")
+            _ensure_column(connection, "reminders", "texts", "TEXT")
+            connection.execute("PRAGMA user_version = 2")
 
     def _ensure_open(self) -> None:
         if self._closed:
             raise RuntimeError("store is closed")
 
 
+def _ensure_column(
+    connection: sqlite3.Connection,
+    table: str,
+    column: str,
+    declaration: str,
+) -> None:
+    existing = {
+        str(row["name"])
+        for row in connection.execute(f"PRAGMA table_info({table})").fetchall()
+    }
+    if column not in existing:
+        connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
+
+
 def _configured_data_dir() -> Path:
     configured = os.environ.get("DATA_DIR")
-    if configured is not None and configured.strip():
-        return Path(configured.strip()).expanduser().resolve()
-
-    try:
-        client_module = import_module("kirocrew_client")
-        getter = getattr(client_module, "get_app_data_dir")
-        data_dir = getter()
-    except (ImportError, AttributeError) as exc:
-        raise RuntimeError("DATA_DIR is required outside Kiro Crew") from exc
-    return Path(cast(str | Path, data_dir)).expanduser().resolve()
+    if configured is None or not configured.strip():
+        raise RuntimeError("DATA_DIR is required")
+    return Path(configured.strip()).expanduser().resolve()

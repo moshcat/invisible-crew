@@ -16,6 +16,7 @@ from invisible_crew.auth import OrganizerGuard, require_kind
 from invisible_crew.clock import Clock
 from invisible_crew.crew import Crew
 from invisible_crew.errors import ApiError
+from invisible_crew.herald import HeraldService
 from invisible_crew.models.series import (
     AgendaItem,
     MoveException,
@@ -63,13 +64,23 @@ class SeriesService:
         self.store = store
         self.crew = crew
         self.clock = clock
+        self.herald = HeraldService(crew)
 
-    def preview_create(self, requested: SeriesDef) -> dict[str, object]:
+    def preview_create(
+        self,
+        requested: SeriesDef,
+        locale: str | None = None,
+    ) -> dict[str, object]:
         self._ensure_slug_available(requested.slug)
         series = self._resolve_series(requested)
         self._validate_templates(series.reminders or [])
         occurrences = expand(series)
-        return self._create_result(series, occurrences, confirmed=False)
+        return self._create_result(
+            series,
+            occurrences,
+            confirmed=False,
+            locale=locale or self.crew.default_locale,
+        )
 
     def confirm_create(self, requested: SeriesDef) -> dict[str, object]:
         series = self._resolve_series(requested)
@@ -119,8 +130,11 @@ class SeriesService:
         self,
         slug: str,
         requested: SeriesException,
+        locale: str | None = None,
     ) -> dict[str, object]:
         series, occurrence = self._validate_exception(slug, requested)
+        notice_texts = self._render_exception_notice(series, requested, occurrence)
+        selected_locale = locale or self.crew.default_locale
         return self._exception_result(
             requested,
             occurrence,
@@ -129,16 +143,21 @@ class SeriesService:
             reminders_scheduled=(
                 len(series.reminders or []) if isinstance(requested, MoveException) else 0
             ),
+            notice_text=(
+                None if notice_texts is None else notice_texts[selected_locale]
+            ),
         )
 
     def confirm_exception(
         self,
         slug: str,
         requested: SeriesException,
+        locale: str | None = None,
     ) -> dict[str, object]:
         series, occurrence = self._validate_exception(slug, requested)
         announcement_id: str | None = None
         template = _notice_template(requested)
+        notice_texts = self._render_exception_notice(series, requested, occurrence)
 
         with self.store.transaction() as connection:
             if connection.execute(
@@ -169,17 +188,18 @@ class SeriesService:
             if occurrence is not None:
                 scheduled = self._insert_reminders(connection, series, occurrence)
 
-            if self._template_exists(template):
+            if notice_texts is not None:
                 announcement_id = _new_id("an")
                 connection.execute(
                     "INSERT INTO announcements"
                     "(id, slug, kind, template, sent_at, texts, dedupe_key) "
-                    "VALUES (?, ?, 'notice', ?, ?, '{}', ?)",
+                    "VALUES (?, ?, 'notice', ?, ?, ?, ?)",
                     (
                         announcement_id,
                         slug,
                         template,
                         self.clock.now().isoformat(),
+                        json.dumps(notice_texts, ensure_ascii=False, sort_keys=True),
                         f"exception:{requested.date.isoformat()}",
                     ),
                 )
@@ -191,6 +211,11 @@ class SeriesService:
             reminders_cancelled=cancelled,
             reminders_scheduled=scheduled,
             announcement_id=announcement_id,
+            notice_text=(
+                None
+                if notice_texts is None
+                else notice_texts[locale or self.crew.default_locale]
+            ),
         )
 
     def _resolve_series(self, requested: SeriesDef) -> SeriesDef:
@@ -223,6 +248,7 @@ class SeriesService:
         occurrences: Sequence[Occurrence],
         *,
         confirmed: bool,
+        locale: str | None = None,
     ) -> dict[str, object]:
         reminders = series.reminders or []
         result: dict[str, object] = {
@@ -238,7 +264,15 @@ class SeriesService:
         if not confirmed:
             first = occurrences[0] if occurrences else None
             result["reminders"] = (
-                [] if first is None else _reminder_previews(reminders, first)
+                []
+                if first is None
+                else _reminder_previews(
+                    reminders,
+                    first,
+                    series,
+                    self.herald,
+                    locale or self.crew.default_locale,
+                )
             )
         return result
 
@@ -291,6 +325,26 @@ class SeriesService:
         )
         return series, occurrence
 
+    def _render_exception_notice(
+        self,
+        series: SeriesDef,
+        requested: SeriesException,
+        occurrence: Occurrence | None,
+    ) -> dict[str, str] | None:
+        template = _notice_template(requested)
+        if not self._template_exists(template):
+            return None
+        contexts = {
+            locale: self.herald.exception_context(
+                series,
+                requested,
+                occurrence,
+                locale,
+            )
+            for locale in self.crew.locales
+        }
+        return self.herald.render_all(template, contexts)
+
     def _exception_result(
         self,
         requested: SeriesException,
@@ -300,12 +354,14 @@ class SeriesService:
         reminders_cancelled: int,
         reminders_scheduled: int,
         announcement_id: str | None = None,
+        notice_text: str | None = None,
     ) -> dict[str, object]:
         template = _notice_template(requested)
         notice: dict[str, object] | None = None
         if self._template_exists(template):
             notice = {
                 "template": template,
+                "text": notice_text,
                 "announcement_id": announcement_id,
             }
         return {
@@ -383,20 +439,28 @@ class SeriesService:
         occurrence: Occurrence,
     ) -> int:
         reminders = series.reminders or []
+        contexts = {
+            locale: self.herald.reminder_context(series, occurrence, locale)
+            for locale in self.crew.locales
+        }
         for reminder in reminders:
+            texts = self.herald.render_all(reminder.template, contexts)
             connection.execute(
                 "INSERT INTO reminders"
-                "(id, slug, occurrence_date, template, send_at, state, fired_at) "
-                "VALUES (?, ?, ?, ?, ?, 'pending', NULL)",
+                "(id, slug, occurrence_date, occurrence_end, template, send_at, "
+                "state, fired_at, texts) "
+                "VALUES (?, ?, ?, ?, ?, ?, 'pending', NULL, ?)",
                 (
                     _new_id("rm"),
                     series.slug,
                     occurrence.date.isoformat(),
+                    occurrence.end.isoformat(),
                     reminder.template,
                     (
                         occurrence.start
                         - timedelta(minutes=reminder.before_minutes)
                     ).isoformat(),
+                    json.dumps(texts, ensure_ascii=False, sort_keys=True),
                 ),
             )
         return len(reminders)
@@ -433,7 +497,7 @@ def create_series(
     if payload.confirm:
         response.status_code = 201
         return service.confirm_create(series)
-    return service.preview_create(series)
+    return service.preview_create(series, request.state.locale)
 
 
 @router.get("/series/{slug}")
@@ -467,8 +531,8 @@ def create_exception(
         )
     if payload.confirm:
         response.status_code = 201
-        return service.confirm_exception(slug, exception)
-    return service.preview_exception(slug, exception)
+        return service.confirm_exception(slug, exception, request.state.locale)
+    return service.preview_exception(slug, exception, request.state.locale)
 
 
 def _series_payload(
@@ -490,7 +554,11 @@ def _series_payload(
 def _reminder_previews(
     reminders: Sequence[ReminderCfg],
     occurrence: Occurrence,
+    series: SeriesDef,
+    herald: HeraldService,
+    locale: str,
 ) -> list[dict[str, object]]:
+    context = herald.reminder_context(series, occurrence, locale)
     return [
         {
             "template": reminder.template,
@@ -498,6 +566,7 @@ def _reminder_previews(
                 occurrence.start - timedelta(minutes=reminder.before_minutes)
             ).isoformat(),
             "occurrence_date": occurrence.date.isoformat(),
+            "text": herald.render(reminder.template, locale, context),
         }
         for reminder in reminders
     ]

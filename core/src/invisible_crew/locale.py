@@ -41,7 +41,8 @@ class LocaleMiddleware:
         async def send_with_locale(message: Message) -> None:
             if message["type"] == "http.response.start":
                 response_headers = MutableHeaders(scope=message)
-                response_headers["Content-Language"] = locale
+                effective_locale = scope.get("state", {}).get("locale", locale)
+                response_headers["Content-Language"] = str(effective_locale)
             await send(message)
 
         await self.app(scope, receive, send_with_locale)

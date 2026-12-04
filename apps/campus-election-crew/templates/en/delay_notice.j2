@@ -1,0 +1,1 @@
+{{ title }} is delayed by {{ delay_minutes }} minutes. {{ first_session_title }} starts at {{ first_session_start }} {{ tz_label }}. {% if overrun_minutes == 0 %}The event still ends at {{ ends_at }} {{ tz_label }}.{% else %}The event ends at {{ ends_at }} {{ tz_label }}, {{ overrun_minutes }} minutes late.{% endif %}
