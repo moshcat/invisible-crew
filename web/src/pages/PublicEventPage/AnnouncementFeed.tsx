@@ -126,16 +126,16 @@ function NotificationControl() {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-line bg-code p-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="flex items-center gap-2 text-sm text-fg-secondary">
-        <Icon name="bell" className="text-link" />
-        {t('announcements.notify_prompt')}
+    <div className="flex flex-col gap-3 rounded-md border border-line bg-code p-3">
+      <p className="flex items-start gap-2 text-sm text-fg-secondary">
+        <Icon name="bell" className="mt-0.5 size-4 text-link" />
+        <span className="min-w-0">{t('announcements.notify_prompt')}</span>
       </p>
       <button
         type="button"
         onClick={onClick}
         disabled={requesting}
-        className="min-h-11 min-w-11 shrink-0 self-start rounded-md border border-line-strong px-4 text-sm font-medium text-fg hover:border-accent hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:opacity-60 sm:self-auto"
+        className="min-h-11 min-w-11 self-start rounded-md border border-line-strong px-4 text-sm font-medium text-fg hover:border-accent hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:opacity-60"
       >
         {t('announcements.notify_button')}
       </button>
