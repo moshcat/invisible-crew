@@ -8,7 +8,7 @@
 // which matches `web/.env.example`.
 
 import type { AnyHandler } from 'msw'
-import type { CrewMap } from '../../lib/crewRegistry.ts'
+import type { CrewMap } from '../../lib/crew/crewRegistry.ts'
 import { listMockCrews } from '../state.ts'
 import { checkinHandlers } from './checkin.ts'
 import { crewHandlers } from './crew.ts'

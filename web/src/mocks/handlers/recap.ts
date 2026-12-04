@@ -6,7 +6,7 @@
 // Lessons live in memory per crew state. Statistics are a small fixed sample.
 
 import { http, type AnyHandler } from 'msw'
-import type { FieldError, Lesson, RecapResponse } from '../../lib/contractTypes.ts'
+import type { FieldError, Lesson, RecapResponse } from '../../lib/api/contractTypes.ts'
 import { crewNowMs, type MockCrewState } from '../state.ts'
 import { formatIso } from '../time.ts'
 import {

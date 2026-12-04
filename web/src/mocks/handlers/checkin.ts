@@ -6,7 +6,7 @@
 // and reuses `checkinWindow` and `checkinCodeFor`.
 
 import { http, type AnyHandler } from 'msw'
-import type { CheckinCodeResponse, CheckinResponse, FieldError } from '../../lib/contractTypes.ts'
+import type { CheckinCodeResponse, CheckinResponse, FieldError } from '../../lib/api/contractTypes.ts'
 import { eventNowMs, type MockCrewState, type MockEvent } from '../state.ts'
 import { formatIso, localDate, MINUTE_MS } from '../time.ts'
 import {

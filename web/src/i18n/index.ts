@@ -6,8 +6,8 @@
 // as they are and never pass through the Translator (Requirement 2.12).
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
-import { isApiError } from '../lib/apiClient.ts'
-import type { Locale } from '../lib/contractTypes.ts'
+import { isApiError } from '../lib/api/apiClient.ts'
+import type { Locale } from '../lib/api/contractTypes.ts'
 import enCatalog from './en.json'
 import idCatalog from './id.json'
 

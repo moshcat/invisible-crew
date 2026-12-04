@@ -3,10 +3,10 @@ import Markdown from 'react-markdown'
 import ErrorState from '../components/ErrorState.tsx'
 import LoadingState from '../components/LoadingState.tsx'
 import { t, useLocale } from '../i18n/index.ts'
-import { isApiError } from '../lib/apiClient.ts'
-import { getHandover } from '../lib/contractApi.ts'
-import { useApiContext } from '../lib/crewContext.ts'
-import { organizerMeta } from '../lib/organizerAuth.ts'
+import { isApiError } from '../lib/api/apiClient.ts'
+import { getHandover } from '../lib/api/contractApi.ts'
+import { useApiContext } from '../lib/crew/crewContext.ts'
+import { organizerMeta } from '../lib/auth/organizerAuth.ts'
 
 /**
  * Handover_Panel (Requirement 18): loads the handover document of a program

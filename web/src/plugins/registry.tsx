@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import ErrorBoundary from '../components/ErrorBoundary.tsx'
-import type { CrewPlugin } from '../lib/contractTypes.ts'
+import type { CrewPlugin } from '../lib/api/contractTypes.ts'
 import DelayPanel from '../pages/OrganizerDashboard/DelayPanel.tsx'
 import HandoverPanel from './HandoverPanel.tsx'
 import PhasesPanel from './PhasesPanel.tsx'

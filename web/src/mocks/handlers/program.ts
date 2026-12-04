@@ -24,7 +24,7 @@ import type {
   ProgramConfirmResponse,
   ProgramFileType,
   ProgramSession,
-} from '../../lib/contractTypes.ts'
+} from '../../lib/api/contractTypes.ts'
 import { addMockEvent, crewNowMs, type MockCrewState, type MockProgramAgent } from '../state.ts'
 import { timezoneLabel } from '../templates.ts'
 import { formatIso, isTimeZone, localDate, timezoneOffset } from '../time.ts'

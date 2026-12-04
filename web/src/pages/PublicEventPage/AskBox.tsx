@@ -9,11 +9,11 @@ import {
   isQuestionLengthValid,
   questionLength,
   type AskOutcome,
-} from '../../lib/ask.ts'
-import { getRetryAfterSeconds, isApiError } from '../../lib/apiClient.ts'
-import { postAsk } from '../../lib/contractApi.ts'
-import type { DocumentSource } from '../../lib/contractTypes.ts'
-import { useApiContext } from '../../lib/crewContext.ts'
+} from '../../lib/model/ask.ts'
+import { getRetryAfterSeconds, isApiError } from '../../lib/api/apiClient.ts'
+import { postAsk } from '../../lib/api/contractApi.ts'
+import type { DocumentSource } from '../../lib/api/contractTypes.ts'
+import { useApiContext } from '../../lib/crew/crewContext.ts'
 import QuestionTracker from './QuestionTracker.tsx'
 
 type AskBoxProps = {

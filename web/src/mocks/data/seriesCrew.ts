@@ -8,7 +8,7 @@
 // The crew name below is payload data, as returned by `GET /crew`. No handler
 // branches on it.
 
-import type { CrewConfig, ReminderSpec, ResolvedAgendaItem, RosterResponse, Series } from '../../lib/contractTypes.ts'
+import type { CrewConfig, ReminderSpec, ResolvedAgendaItem, RosterResponse, Series } from '../../lib/api/contractTypes.ts'
 import type { MockCrewSeed, MockEvent } from '../state.ts'
 import { addMinutes } from '../time.ts'
 import type { MockSession } from '../timeline.ts'

@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import PageLayout from '../components/PageLayout.tsx'
 import { t, useLocale } from '../i18n/index.ts'
-import { useCrewRegistry } from '../lib/crewContext.ts'
-import { listCrewNames } from '../lib/crewRegistry.ts'
+import { useCrewRegistry } from '../lib/crew/crewContext.ts'
+import { listCrewNames } from '../lib/crew/crewRegistry.ts'
 
 /** The page at `/`: one link per crew of the Crew_Registry (Requirement 1.3). */
 export default function CrewPicker() {

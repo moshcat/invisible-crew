@@ -33,7 +33,7 @@ import type {
   SeriesException,
   SeriesExceptionResponse,
   Weekday,
-} from '../../lib/contractTypes.ts'
+} from '../../lib/api/contractTypes.ts'
 import {
   buildOccurrences,
   expandRecurrence,

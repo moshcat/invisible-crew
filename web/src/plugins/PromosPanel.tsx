@@ -4,11 +4,11 @@ import ConfirmStep from '../components/ConfirmStep.tsx'
 import ErrorState from '../components/ErrorState.tsx'
 import LoadingState from '../components/LoadingState.tsx'
 import { t, useLocale, type MessageKey } from '../i18n/index.ts'
-import { isApiError } from '../lib/apiClient.ts'
-import { getPromoMedia, getPromos, postPromoApprove, postPromoReject } from '../lib/contractApi.ts'
-import type { Promo } from '../lib/contractTypes.ts'
-import { useApiContext } from '../lib/crewContext.ts'
-import { organizerMeta } from '../lib/organizerAuth.ts'
+import { isApiError } from '../lib/api/apiClient.ts'
+import { getPromoMedia, getPromos, postPromoApprove, postPromoReject } from '../lib/api/contractApi.ts'
+import type { Promo } from '../lib/api/contractTypes.ts'
+import { useApiContext } from '../lib/crew/crewContext.ts'
+import { organizerMeta } from '../lib/auth/organizerAuth.ts'
 
 export const PROMO_REASON_MAX = 500
 

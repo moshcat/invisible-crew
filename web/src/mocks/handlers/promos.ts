@@ -8,7 +8,7 @@
 // Sample promos are created in memory the first time a slug is listed.
 
 import { http, type AnyHandler } from 'msw'
-import type { FieldError, Promo } from '../../lib/contractTypes.ts'
+import type { FieldError, Promo } from '../../lib/api/contractTypes.ts'
 import { crewNowMs, type MockCrewState } from '../state.ts'
 import { formatIso } from '../time.ts'
 import {

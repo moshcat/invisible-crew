@@ -1,5 +1,5 @@
 import { t } from '../../i18n/index.ts'
-import type { RosterAssignment, RosterResponse } from '../../lib/contractTypes.ts'
+import type { RosterAssignment, RosterResponse } from '../../lib/api/contractTypes.ts'
 
 type MentorOnDutyProps = {
   /** The occurrence date to show the member on duty for. */

@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { formatDate, t, useLocale } from '../i18n/index.ts'
-import type { ProgramPhase } from '../lib/contractTypes.ts'
+import type { ProgramPhase } from '../lib/api/contractTypes.ts'
 
 type PhaseLike = Pick<ProgramPhase, 'id' | 'title' | 'start_date' | 'end_date'>
 

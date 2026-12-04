@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import ErrorState from '../../components/ErrorState.tsx'
 import LoadingState from '../../components/LoadingState.tsx'
 import { t, useLocale } from '../../i18n/index.ts'
-import { loadQuestionIds, removeQuestionId, subscribeQuestionIds } from '../../lib/ask.ts'
-import { isApiError } from '../../lib/apiClient.ts'
-import { useApiContext } from '../../lib/crewContext.ts'
-import { useQuestionStatus } from '../../lib/useQuestionStatus.ts'
+import { loadQuestionIds, removeQuestionId, subscribeQuestionIds } from '../../lib/model/ask.ts'
+import { isApiError } from '../../lib/api/apiClient.ts'
+import { useApiContext } from '../../lib/crew/crewContext.ts'
+import { useQuestionStatus } from '../../lib/hooks/useQuestionStatus.ts'
 
 type QuestionTrackerProps = {
   slug: string

@@ -1,7 +1,7 @@
 // Mock handler for `GET /programs/{slug}/handover` (Organizer, program crews only).
 
 import { http, type AnyHandler } from 'msw'
-import type { HandoverResponse } from '../../lib/contractTypes.ts'
+import type { HandoverResponse } from '../../lib/api/contractTypes.ts'
 import { crewNowMs } from '../state.ts'
 import { formatIso } from '../time.ts'
 import {

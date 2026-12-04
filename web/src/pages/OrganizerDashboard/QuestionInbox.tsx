@@ -4,11 +4,11 @@ import ConfirmStep from '../../components/ConfirmStep.tsx'
 import ErrorState from '../../components/ErrorState.tsx'
 import LoadingState from '../../components/LoadingState.tsx'
 import { formatDateTime, t, translateError, useLocale } from '../../i18n/index.ts'
-import { isApiError } from '../../lib/apiClient.ts'
-import { getEventQuestions, postQuestionAnswer } from '../../lib/contractApi.ts'
-import type { OrganizerQuestion, QuestionsResponse } from '../../lib/contractTypes.ts'
-import { useApiContext } from '../../lib/crewContext.ts'
-import { organizerMeta } from '../../lib/organizerAuth.ts'
+import { isApiError } from '../../lib/api/apiClient.ts'
+import { getEventQuestions, postQuestionAnswer } from '../../lib/api/contractApi.ts'
+import type { OrganizerQuestion, QuestionsResponse } from '../../lib/api/contractTypes.ts'
+import { useApiContext } from '../../lib/crew/crewContext.ts'
+import { organizerMeta } from '../../lib/auth/organizerAuth.ts'
 
 /** Poll interval of the pending list while the inbox is open (Requirement 11.2). */
 export const INBOX_POLL_INTERVAL_MS = 30_000

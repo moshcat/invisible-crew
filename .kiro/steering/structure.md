@@ -21,8 +21,25 @@ core/                 Shared Python backend (package name: invisible-crew)
 web/                  Shared React + Vite frontend
   src/main.tsx        Entry point (StrictMode, mounts <App/>)
   src/App.tsx         Root component
+  src/AppShell.tsx    Crew registry, QueryClient, routes (testable without a router)
   src/index.css       Tailwind import
-  src/i18n/           (planned) id.json, en.json message catalogs and the t() helper
+  src/i18n/           id.json, en.json message catalogs and the t() helper
+  src/lib/            Non-UI code, one subfolder per area:
+    api/              apiClient, contractApi (endpoint wrappers), contractTypes, queryClient
+    crew/             Crew registry (VITE_CREWS), crew context, useCrewConfig
+    auth/             Organizer token store and auth-error handling
+    hooks/            React Query hooks (useToday, useAnnouncements, useSeries, ...)
+    validation/       Pure form and upload validators
+    model/            Pure domain logic (announcement merge, ask classifier, check-in storage)
+  src/components/     Shared UI (ErrorState, LoadingState, ConfirmStep, PageLayout, LanguageSwitcher)
+  src/pages/          Route pages; PublicEventPage/ and OrganizerDashboard/ hold their sections and panels
+  src/plugins/        Plugin registry and plugin panels (roster, phases, handover, promos)
+  src/mocks/          MSW handlers and seed data (loaded only when VITE_USE_MOCK=1)
+  tests/              Vitest tests, never inside src/. Subfolders mirror src/:
+    unit/             Single function or component
+    property/         fast-check property tests, named property<N>.<topic>.test.ts(x)
+    integration/      Pages, panels or AppShell against MSW; mock handler and build checks
+    support/          setup.ts, MSW test server, render harnesses
   public/             Static assets and MSW worker (don't edit mockServiceWorker.js by hand)
 starter/              Template to copy when creating a new crew
 samples/              Public sample documents (rundowns, rules, syllabi) for demos and tests

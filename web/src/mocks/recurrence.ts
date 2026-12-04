@@ -1,7 +1,7 @@
 // Pure series logic for the Mock_Layer (docs/api.md, "Series"): recurrence
 // expansion, occurrences after exceptions, and today's agenda sessions.
 
-import type { Occurrence, Recurrence, ResolvedAgendaItem, SeriesException, Weekday } from '../lib/contractTypes.ts'
+import type { Occurrence, Recurrence, ResolvedAgendaItem, SeriesException, Weekday } from '../lib/api/contractTypes.ts'
 import { addDays, addMinutes, daysInMonth, formatIso, localDate, timezoneOffset, weekdayOf } from './time.ts'
 import type { MockSession } from './timeline.ts'
 
