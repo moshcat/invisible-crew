@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import ErrorState from '../../components/ErrorState.tsx'
+import Icon from '../../components/Icon.tsx'
 import { t, useLocale } from '../../i18n/index.ts'
 import { isApiError } from '../../lib/api/apiClient.ts'
 import {
@@ -73,11 +74,12 @@ export default function CheckinForm({ slug }: { slug: string }) {
 
   const opensAt = opensAtOf(error)
   const inputClass =
-    'w-full min-w-0 rounded-md border border-line-strong bg-panel p-3 text-base text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+    'min-h-11 w-full min-w-0 rounded-md border border-line bg-code px-3 text-base text-fg focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
   return (
     <section aria-labelledby={`${nameId}-heading`} data-section="checkin" className="flex min-w-0 flex-col gap-4">
-      <h2 id={`${nameId}-heading`} className="text-xl font-semibold">
+      <h2 id={`${nameId}-heading`} className="flex items-center gap-2 text-lg font-semibold">
+        <Icon name="ticket" className="size-5 text-link" />
         {t('checkin.form_heading')}
       </h2>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2">

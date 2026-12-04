@@ -399,5 +399,11 @@
   "promos.reason_label": "Rejection reason (optional, up to 500 characters)",
   "promos.reject_confirm": "Reject promo",
   "promos.media_failed": "Could not load the media.",
-  "promos.media_label": "Promo media preview"
+  "promos.media_label": "Promo media preview",
+  "public_page.now": "Happening now",
+  "public_page.next": "Up next",
+  "public_page.nothing_now": "No session is running right now.",
+  "public_page.nothing_next": "No more sessions today.",
+  "public_page.ask_cta": "Ask the organizers",
+  "public_page.calendar_cta": "Add to calendar"
 }

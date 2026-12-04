@@ -7,7 +7,7 @@ import type { AppliedDelay, CrewConfig, CrewPlugin, TodaySession, TodayStatus } 
 import { PLUGIN_REGISTRY } from '../../plugins/registry.tsx'
 import { organizerSectionsFor, type OrganizerSectionId } from './organizerSections.ts'
 
-import type { DashboardIconName } from './DashboardIcon.tsx'
+import type { DashboardIconName } from '../../components/Icon.tsx'
 
 export type NavIcon = DashboardIconName
 

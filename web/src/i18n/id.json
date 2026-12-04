@@ -399,5 +399,11 @@
   "promos.reason_label": "Alasan penolakan (opsional, maks. 500 karakter)",
   "promos.reject_confirm": "Tolak promo",
   "promos.media_failed": "Media tidak dapat dimuat.",
-  "promos.media_label": "Pratinjau media promo"
+  "promos.media_label": "Pratinjau media promo",
+  "public_page.now": "Sedang berlangsung",
+  "public_page.next": "Berikutnya",
+  "public_page.nothing_now": "Belum ada sesi yang berlangsung.",
+  "public_page.nothing_next": "Tidak ada sesi lagi hari ini.",
+  "public_page.ask_cta": "Tanya panitia",
+  "public_page.calendar_cta": "Tambah ke kalender"
 }

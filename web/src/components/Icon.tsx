@@ -1,4 +1,4 @@
-/** Stroke icons of the organizer dashboard. Decorative: always `aria-hidden`. */
+/** Shared stroke icons. Decorative: always `aria-hidden`. */
 const PATHS = {
   clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   chat: 'M4 5h16v11H9l-5 4V5Z',
@@ -21,6 +21,11 @@ const PATHS = {
   expand: 'M4 5h16v14H4V5ZM9 5v14M13 10l2 2-2 2',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   warning: 'M12 4 2.5 20h19L12 4ZM12 10v4M12 17h.01',
+  pin: 'M12 21s-6-5.5-6-11a6 6 0 1 1 12 0c0 5.5-6 11-6 11ZM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
+  question: 'M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  copy: 'M9 9h11v11H9V9ZM5 15H4V4h11v1',
+  ticket: 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4V7ZM14 7v10',
+  live: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8',
 } as const
 
 export type DashboardIconName = keyof typeof PATHS

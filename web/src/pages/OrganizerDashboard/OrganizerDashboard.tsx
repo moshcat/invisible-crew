@@ -14,7 +14,7 @@ import { useToday } from '../../lib/hooks/useToday.ts'
 import PromosPanel from '../../plugins/PromosPanel.tsx'
 import { renderPlugins } from '../../plugins/registry.tsx'
 import CheckinPanel from './CheckinPanel.tsx'
-import DashboardIcon from './DashboardIcon.tsx'
+import DashboardIcon from '../../components/Icon.tsx'
 import DelayPanel from './DelayPanel.tsx'
 import {
   activeItem,

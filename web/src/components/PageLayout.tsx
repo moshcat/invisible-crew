@@ -16,7 +16,7 @@ type PageLayoutProps = {
  */
 export default function PageLayout({ heading, crew = null, children }: PageLayoutProps) {
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 lg:has-[[data-page=organizer-dashboard]]:max-w-none lg:has-[[data-page=organizer-dashboard]]:px-6">
+    <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 lg:has-[[data-page=organizer-dashboard]]:max-w-none lg:has-[[data-page=organizer-dashboard]]:px-6 lg:has-[[data-page=public-event]]:max-w-6xl">
       <header className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
         {heading !== undefined ? (
           <h1 className="text-2xl font-semibold break-words">{heading}</h1>

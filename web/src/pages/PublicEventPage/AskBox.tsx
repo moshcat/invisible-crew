@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import ErrorState from '../../components/ErrorState.tsx'
+import Icon from '../../components/Icon.tsx'
 import { t, translateError, useLocale } from '../../i18n/index.ts'
 import {
   ASK_MAX_LENGTH,
@@ -85,7 +86,8 @@ export default function AskBox({ slug }: AskBoxProps) {
 
   return (
     <section aria-labelledby="ask-heading" className="flex min-w-0 flex-col gap-4">
-      <h2 id="ask-heading" className="text-xl font-semibold">
+      <h2 id="ask-heading" className="flex items-center gap-2 text-lg font-semibold">
+        <Icon name="question" className="size-5 text-link" />
         {t('ask.title')}
       </h2>
 
@@ -103,7 +105,7 @@ export default function AskBox({ slug }: AskBoxProps) {
           rows={3}
           aria-describedby={`${hintId} ${counterId}`}
           aria-invalid={tooLong || undefined}
-          className="w-full min-w-0 rounded-md border border-line-strong bg-panel p-3 text-base text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="w-full min-w-0 resize-y rounded-md border border-line bg-code p-3 text-base text-fg focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         />
         <p
           id={counterId}
@@ -116,7 +118,7 @@ export default function AskBox({ slug }: AskBoxProps) {
         <button
           type="submit"
           disabled={!canSubmit}
-          className="min-h-11 min-w-11 self-start rounded-md bg-accent px-5 text-base font-medium text-on-accent hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-line-strong"
+          className="min-h-11 min-w-11 self-start rounded-md bg-accent px-5 text-base font-medium text-on-accent hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:bg-sunken disabled:text-fg-muted"
         >
           {mutation.isPending ? t('ask.submitting') : t('ask.submit')}
         </button>
@@ -148,7 +150,7 @@ function AskResultView({ result }: { result: AskResult }) {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-md border border-line bg-panel p-4 text-fg">
+    <div className="flex min-w-0 flex-col gap-3 rounded-md border border-line bg-code p-4 text-fg">
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium text-fg-muted">{t('ask.asked')}</p>
         <p className="text-base break-words whitespace-pre-line">{result.question}</p>
@@ -208,7 +210,7 @@ function Answer({ text, lang }: { text: string; lang: string }) {
  */
 function SourceCitation({ source }: { source: DocumentSource }) {
   return (
-    <figure className="flex flex-col gap-2 rounded-md border-l-4 border-accent bg-card p-3">
+    <figure className="flex flex-col gap-2 rounded-sm border-l-2 border-accent bg-panel p-3">
       <figcaption className="text-sm font-semibold text-fg">{t('ask.source_title')}</figcaption>
       <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-3">
         <dt className="font-medium text-fg-muted">{t('ask.source_document')}</dt>
