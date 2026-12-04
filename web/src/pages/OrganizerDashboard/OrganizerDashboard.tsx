@@ -5,6 +5,7 @@ import ErrorBoundary from '../../components/ErrorBoundary.tsx'
 import ErrorState from '../../components/ErrorState.tsx'
 import LoadingState from '../../components/LoadingState.tsx'
 import { formatTime, t, useLocale, type MessageKey } from '../../i18n/index.ts'
+import { isApiError } from '../../lib/api/apiClient.ts'
 import { getEventQuestions } from '../../lib/api/contractApi.ts'
 import type { TodayResponse, TodaySession } from '../../lib/api/contractTypes.ts'
 import { organizerMeta } from '../../lib/auth/organizerAuth.ts'
@@ -87,7 +88,6 @@ function DashboardApp({ slug }: { slug: string }) {
   const { crew, config } = useCrew()
   const items = navItemsFor(config)
   const [params, setParams] = useSearchParams()
-  const active = activeItem(items, params.get(PANEL_PARAM))
 
   const [query, setQuery] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -97,8 +97,13 @@ function DashboardApp({ slug }: { slug: string }) {
   const sidebarId = useId()
 
   const today = useToday(slug)
+  // `not_found` on the public timeline: no series or confirmed program has this slug yet.
+  const notCreated = today.data === undefined && isApiError(today.error) && today.error.code === 'not_found'
+  const createItem = items.find((item) => item.kind === 'section' && (item.section === 'series' || item.section === 'program'))
+  const requested = params.get(PANEL_PARAM) ?? (notCreated && createItem !== undefined ? createItem.key : null)
+  const active = activeItem(items, requested)
   const hasQuestions = items.some(isQuestionsItem)
-  const pending = usePendingCount(slug, hasQuestions)
+  const pending = usePendingCount(slug, hasQuestions && !notCreated)
   const pendingCount = pending.data ?? 0
   const delay = today.data?.delay ?? null
 
@@ -193,6 +198,25 @@ function DashboardApp({ slug }: { slug: string }) {
               <DashboardIcon name="panel" className="size-5" />
             </button>
           </div>
+          {notCreated && (
+            <div role="status" className="flex flex-col gap-3 rounded-md border border-info/40 bg-info/10 p-4">
+              <p className="font-display text-base font-semibold text-fg">{t('dashboard.not_created_title', { slug })}</p>
+              <p className="text-sm text-fg-secondary">
+                {createItem !== undefined
+                  ? t('dashboard.not_created_body', { panel: t(createItem.labelKey) })
+                  : t('dashboard.not_created_body_none')}
+              </p>
+              {createItem !== undefined && active?.key !== createItem.key && (
+                <button
+                  type="button"
+                  onClick={() => select(createItem.key)}
+                  className="inline-flex min-h-11 items-center self-start rounded-md bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page"
+                >
+                  {t('dashboard.not_created_cta')}
+                </button>
+              )}
+            </div>
+          )}
           {active !== undefined && <ActivePanel key={active.key} item={active} slug={slug} />}
         </div>
       </div>
@@ -477,6 +501,9 @@ function TodayColumn({ today, query }: { today: ReturnType<typeof useToday>; que
   let body
   if (today.isPending) {
     body = <LoadingState />
+  } else if (today.data === undefined && isApiError(today.error) && today.error.code === 'not_found') {
+    // Retrying cannot help until the event is created.
+    body = <p className="px-1 text-sm text-fg-muted">{t('dashboard.today_not_found')}</p>
   } else if (today.isError && today.data === undefined) {
     body = <ErrorState error={today.error} onRetry={() => void today.refetch()} />
   } else {

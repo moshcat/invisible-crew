@@ -405,5 +405,10 @@
   "public_page.nothing_now": "No session is running right now.",
   "public_page.nothing_next": "No more sessions today.",
   "public_page.ask_cta": "Ask the organizers",
-  "public_page.calendar_cta": "Add to calendar"
+  "public_page.calendar_cta": "Add to calendar",
+  "dashboard.not_created_title": "The event {slug} does not exist yet",
+  "dashboard.not_created_body": "Create it first in {panel}. The other sections start working once the event exists.",
+  "dashboard.not_created_body_none": "This crew has no panel for creating events.",
+  "dashboard.not_created_cta": "Create the event",
+  "dashboard.today_not_found": "No schedule yet, because the event has not been created."
 }

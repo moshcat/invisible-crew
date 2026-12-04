@@ -405,5 +405,10 @@
   "public_page.nothing_now": "Belum ada sesi yang berlangsung.",
   "public_page.nothing_next": "Tidak ada sesi lagi hari ini.",
   "public_page.ask_cta": "Tanya panitia",
-  "public_page.calendar_cta": "Tambah ke kalender"
+  "public_page.calendar_cta": "Tambah ke kalender",
+  "dashboard.not_created_title": "Acara {slug} belum ada",
+  "dashboard.not_created_body": "Buat acaranya dulu lewat {panel}. Bagian lain baru aktif setelah acara dibuat.",
+  "dashboard.not_created_body_none": "Crew ini tidak punya panel untuk membuat acara.",
+  "dashboard.not_created_cta": "Buat acara",
+  "dashboard.today_not_found": "Belum ada jadwal, karena acaranya belum dibuat."
 }
