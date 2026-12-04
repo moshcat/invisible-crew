@@ -79,6 +79,16 @@
         "executionId": "fd82f6ce-189d-40e7-ae89-2f68bf2d7a4b",
         "chatSessionId": "sess_34a65525-776c-4ea8-bb3d-b774ea4829c4",
         "timestamp": 1796395795690
+      },
+      {
+        "executionId": "bf3b46c4-94fb-408f-9e2e-248646900245",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796399689030
+      },
+      {
+        "executionId": "bf3b46c4-94fb-408f-9e2e-248646900245",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796399995369
       }
     ],
     "2.3 Organizer auth, role and kind guards, proxy signature guard": [
@@ -86,6 +96,16 @@
         "executionId": "fd82f6ce-189d-40e7-ae89-2f68bf2d7a4b",
         "chatSessionId": "sess_34a65525-776c-4ea8-bb3d-b774ea4829c4",
         "timestamp": 1796395795791
+      },
+      {
+        "executionId": "bf3b46c4-94fb-408f-9e2e-248646900245",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796400003151
+      },
+      {
+        "executionId": "bf3b46c4-94fb-408f-9e2e-248646900245",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796400200754
       }
     ],
     "2.4 SQLite store and app factory": [
@@ -93,6 +113,16 @@
         "executionId": "fd82f6ce-189d-40e7-ae89-2f68bf2d7a4b",
         "chatSessionId": "sess_34a65525-776c-4ea8-bb3d-b774ea4829c4",
         "timestamp": 1796395795915
+      },
+      {
+        "executionId": "bf3b46c4-94fb-408f-9e2e-248646900245",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796400206072
+      },
+      {
+        "executionId": "bf3b46c4-94fb-408f-9e2e-248646900245",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796400627867
       }
     ],
     "3. Checkpoint - Ensure all tests pass": [
@@ -254,6 +284,13 @@
         "executionId": "fd82f6ce-189d-40e7-ae89-2f68bf2d7a4b",
         "chatSessionId": "sess_34a65525-776c-4ea8-bb3d-b774ea4829c4",
         "timestamp": 1796395798066
+      }
+    ],
+    "2. Foundation: settings, errors, locale, crew loading, auth, store, app factory": [
+      {
+        "executionId": "bf3b46c4-94fb-408f-9e2e-248646900245",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796400627909
       }
     ]
   }

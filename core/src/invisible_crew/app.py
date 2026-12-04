@@ -1,11 +1,67 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
 from fastapi import FastAPI
 
+from invisible_crew.auth import ProxySignatureGuard
+from invisible_crew.config import Settings
+from invisible_crew.crew import Crew, CrewLoader, router as crew_router
 from invisible_crew.errors import register_error_handlers
+from invisible_crew.locale import LocaleMiddleware
+from invisible_crew.store import SqliteStore, Store
 
-app = FastAPI(title="invisible-crew")
-register_error_handlers(app)
+
+@dataclass(frozen=True, slots=True)
+class Deps:
+    settings: Settings
+    crew: Crew
+    clock: object
+    store: Store
+    agent: object
+    memory: object
+    renderer: object
+    scheduler: object
 
 
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+@dataclass(frozen=True, slots=True)
+class _PendingPort:
+    name: str
+
+
+def create_app(deps: Deps) -> FastAPI:
+    application = FastAPI(title="invisible-crew")
+    application.state.deps = deps
+    application.state.crew = deps.crew
+    application.add_middleware(ProxySignatureGuard)
+    application.add_middleware(LocaleMiddleware, crew=deps.crew)
+    register_error_handlers(application)
+    application.include_router(crew_router, prefix="/api")
+
+    @application.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return application
+
+
+def build_default_deps() -> Deps:
+    settings = Settings.load()
+    if settings.crew_dir is None:
+        raise SystemExit("CREW_DIR: missing or empty")
+
+    crew = CrewLoader().load(settings.crew_dir)
+    store = SqliteStore.from_data_dir(settings.data_dir)
+    return Deps(
+        settings=settings,
+        crew=crew,
+        clock=_PendingPort("clock"),
+        store=store,
+        agent=_PendingPort("agent"),
+        memory=_PendingPort("memory"),
+        renderer=_PendingPort("renderer"),
+        scheduler=_PendingPort("scheduler"),
+    )
+
+
+app = create_app(build_default_deps())

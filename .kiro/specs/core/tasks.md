@@ -33,7 +33,7 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - Replace each resolved `TODO(spike)` with the result recorded in `docs/spike.md`. Leave unresolved ones as `unverified`.
     - _Requirements: 1.12_
 
-- [ ] 2. Foundation: settings, errors, locale, crew loading, auth, store, app factory
+- [x] 2. Foundation: settings, errors, locale, crew loading, auth, store, app factory
   - [x] 2.1 Settings, error handling and locale
     - Add `config.py` (`Settings.load()` reads `ORGANIZER_TOKEN`, `DEMO_NOW`, data dir, `CREW_DIR`). Per the spike, the token source may differ. Exit non-zero with a message naming the setting when the token is missing or empty. Never use a default.
     - Add `errors.py` (`ApiError`, code-to-status table from `docs/api.md`, handlers for `ApiError`, `RequestValidationError`, `HTTPException` and unhandled exceptions). Responses use `{"error": {"code", "details"?}}`, contain no prose, and `extra_forbidden` maps to field code `unknown_field`.
@@ -42,7 +42,7 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - Write unit tests for each error mapping, locale fallback and the startup failure.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.15, 3.16, 3.17_
 
-  - [ ] 2.2 Crew loader and `GET /crew`
+  - [x] 2.2 Crew loader and `GET /crew`
     - Add `jsonschema` with `uv add jsonschema`.
     - Add `crew.py` with the `Crew` model and `CrewLoader.load()`. Validate `crew.yaml` against `docs/crew.schema.json` and report all failing paths. Add the checks the schema cannot express: name and displayName match `app.json`, name matches the folder, `concierge.docs` and `concierge.faq` stay inside the crew folder and exist, plugin ids are unique, `default_locale` is in `locales`.
     - Add the `GET /crew` router returning `name, displayName, kind, default_locale, locales, roles, plugins` with `config` defaulting to `{}`.
@@ -50,14 +50,14 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - Keep crew names out of the code.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.11, 2.12_
 
-  - [ ] 2.3 Organizer auth, role and kind guards, proxy signature guard
+  - [x] 2.3 Organizer auth, role and kind guards, proxy signature guard
     - Add `auth.py` with `OrganizerGuard` (missing header gives `401 organizer_token_required`, wrong gives `403 organizer_token_invalid`, compare with `hmac.compare_digest`).
     - Add `require_role` (`404 not_found`) and `require_kind` (`409 kind_not_supported` with `details.kind`).
     - Add `ProxySignatureGuard` using the method recorded in `docs/spike.md`. It skips `/health` and never requires a signature on direct requests. If the spike left this `unverified`, ship it disabled and leave a note in the module docstring.
     - Write tests for 401, 403, empty token header and the role and kind guards.
     - _Requirements: 3.9, 3.10, 3.11, 3.12, 3.13, 3.14_
 
-  - [ ] 2.4 SQLite store and app factory
+  - [x] 2.4 SQLite store and app factory
     - Add `store.py` (`Store` protocol, `SqliteStore` using stdlib `sqlite3`, `:memory:` for tests, directory from `get_app_data_dir()` or `DATA_DIR`). Create the tables for events, exceptions, reminders, announcements, delay records and previews, questions, faq, roster and assignments from the design.
     - Add the `Deps` dataclass and `create_app(deps)` in `app.py`. Keep `GET /health` returning `{"status": "ok"}` with no auth, and keep a module-level `app` built from env so `uvicorn invisible_crew.app:app` works.
     - Add `tests/conftest.py` with fixtures: fake clock, in-memory store, `FakeAgentGateway` placeholder, and a `TestClient` built from `create_app`.
