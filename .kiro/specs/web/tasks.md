@@ -333,13 +333,13 @@ One React 19 + TypeScript + Vite app under `web/` that serves every crew from `G
     - Test that `organizer_token_required` and `organizer_token_invalid` from any panel clear the token and show the invalid-link screen
     - _Requirements: 9.7, 9.8_
 
-- [ ] 15. Cloudflare Pages deployment
+- [x] 15. Cloudflare Pages deployment
   - [x] 15.1 Add deployment files and docs
     - Create `public/_redirects` (`/* /index.html 200`), add `web/README.md` with build settings (root `web`, command `npm run build`, output `dist`, `VITE_CREWS`, `VITE_USE_MOCK`)
     - Confirm `.env.local` and secrets are gitignored and absent from the output
     - _Requirements: 15.1, 15.2, 15.5, 15.6_
 
-  - [ ] 15.2 Write build verification test
+  - [x] 15.2 Write build verification test
     - Test that `_redirects` is in `dist` and that a build without `VITE_USE_MOCK` contains no Mock_Layer code or MSW worker registration
     - _Requirements: 15.2, 15.3, 15.4_
 
@@ -381,26 +381,26 @@ One React 19 + TypeScript + Vite app under `web/` that serves every crew from `G
     - Use fast-check over Markdown strings containing HTML tags and assert no element is created from them
     - _Requirements: 18.2, 18.4_
 
-- [ ] 20. [M2] Promos review
+- [x] 20. [M2] Promos review
   - [x] 20.1 Implement the promos panel
     - For role `promoter`, load promos newest first, plain-text `script`, `caption`, `reject_reason`, authenticated media preview as `video` or `img`, approve and reject only when `ready`, Confirm_Step before `approve`, `promo_not_ready` refresh, reject reason of at most 500 characters
     - Register `promos` in the Plugin_Registry; add mock handlers
     - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 19.9_
 
-  - [ ] 20.2 Write tests for promos
+  - [x] 20.2 Write tests for promos
     - Test approve gating before yes, buttons only for `ready`, and `promo_not_ready`
     - _Requirements: 19.4, 19.5, 19.6, 19.8, 19.9_
 
-- [ ] 21. [M2] Calendar link and homework gating
+- [x] 21. [M2] Calendar link and homework gating
   - [x] 21.1 Implement the calendar subscribe link
     - Link to `{apiBaseUrl}/events/{slug}/calendar.ics?lang={locale}`, update `lang` when the locale changes, copy-link button with translated confirmation
     - _Requirements: 20.1, 20.2, 20.3_
 
-  - [ ] 21.2 Write tests for the calendar link and homework gating
+  - [x] 21.2 Write tests for the calendar link and homework gating
     - Test the link follows the active locale and that a listed `homework` plugin is skipped as an unknown id until the Contract defines it
     - _Requirements: 20.2, 20.4, 20.6_
 
-- [ ] 22. Final checkpoint - Ensure all tests pass
+- [x] 22. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

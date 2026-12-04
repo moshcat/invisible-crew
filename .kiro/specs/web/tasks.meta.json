@@ -1455,6 +1455,11 @@
         "executionId": "0cc97bc0-c492-45c7-ab24-084c1181fced",
         "chatSessionId": "sess_9b7c8df2-8a98-4ab5-8123-a3c61a24b528",
         "timestamp": 1796406753236
+      },
+      {
+        "executionId": "7f342efc-b808-400d-92f2-6f632ad50316",
+        "chatSessionId": "sess_9b7c8df2-8a98-4ab5-8123-a3c61a24b528",
+        "timestamp": 1796406897127
       }
     ],
     "16. Checkpoint - M1 gate: `npm test`, `npm run build` and `npm run lint` pass": [
@@ -1665,6 +1670,11 @@
         "executionId": "0e35857b-cfb8-4223-87f4-90a9da4b4714",
         "chatSessionId": "sess_9b7c8df2-8a98-4ab5-8123-a3c61a24b528",
         "timestamp": 1796406325803
+      },
+      {
+        "executionId": "7f342efc-b808-400d-92f2-6f632ad50316",
+        "chatSessionId": "sess_9b7c8df2-8a98-4ab5-8123-a3c61a24b528",
+        "timestamp": 1796406904897
       }
     ],
     "21.1 Implement the calendar subscribe link": [
@@ -1699,6 +1709,11 @@
         "executionId": "dedb1cd2-08d1-4184-b933-f78024f22d93",
         "chatSessionId": "sess_a53f074f-a5db-4d39-9e80-ce3f3616d8f0",
         "timestamp": 1796401645494
+      },
+      {
+        "executionId": "7f342efc-b808-400d-92f2-6f632ad50316",
+        "chatSessionId": "sess_9b7c8df2-8a98-4ab5-8123-a3c61a24b528",
+        "timestamp": 1796406912332
       }
     ],
     "22. Final checkpoint - Ensure all tests pass": [
@@ -1711,6 +1726,11 @@
         "executionId": "dedb1cd2-08d1-4184-b933-f78024f22d93",
         "chatSessionId": "sess_a53f074f-a5db-4d39-9e80-ce3f3616d8f0",
         "timestamp": 1796401645690
+      },
+      {
+        "executionId": "7f342efc-b808-400d-92f2-6f632ad50316",
+        "chatSessionId": "sess_9b7c8df2-8a98-4ab5-8123-a3c61a24b528",
+        "timestamp": 1796406919814
       }
     ],
     "1. Test infrastructure and configuration updates": [
@@ -1809,6 +1829,11 @@
         "executionId": "0cc97bc0-c492-45c7-ab24-084c1181fced",
         "chatSessionId": "sess_9b7c8df2-8a98-4ab5-8123-a3c61a24b528",
         "timestamp": 1796406756985
+      },
+      {
+        "executionId": "7f342efc-b808-400d-92f2-6f632ad50316",
+        "chatSessionId": "sess_9b7c8df2-8a98-4ab5-8123-a3c61a24b528",
+        "timestamp": 1796406900931
       }
     ],
     "17. [M2] Check-in": [
@@ -1830,6 +1855,20 @@
         "executionId": "0cc97bc0-c492-45c7-ab24-084c1181fced",
         "chatSessionId": "sess_9b7c8df2-8a98-4ab5-8123-a3c61a24b528",
         "timestamp": 1796406783120
+      }
+    ],
+    "20. [M2] Promos review": [
+      {
+        "executionId": "7f342efc-b808-400d-92f2-6f632ad50316",
+        "chatSessionId": "sess_9b7c8df2-8a98-4ab5-8123-a3c61a24b528",
+        "timestamp": 1796406908609
+      }
+    ],
+    "21. [M2] Calendar link and homework gating": [
+      {
+        "executionId": "7f342efc-b808-400d-92f2-6f632ad50316",
+        "chatSessionId": "sess_9b7c8df2-8a98-4ab5-8123-a3c61a24b528",
+        "timestamp": 1796406916032
       }
     ]
   }
