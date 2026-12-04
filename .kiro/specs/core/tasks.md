@@ -13,7 +13,7 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
   - Commit `docs/spike.md` before any task that depends on a spike result starts.
   - _Requirements: 1.10, 1.11, 1.15, 1.16_
 
-  - [ ] 1.1 Record platform findings in `docs/spike.md`
+  - [x] 1.1 Record platform findings in `docs/spike.md`
     - For each item write the question, method, observed result and date.
     - How `core/` ships inside an app, given `backend.entryPoint` cannot contain `..`. Name the exact `entryPoint`, `type` and `setup.onInstall` values.
     - Whether a Crew cron can call the backend or only prompts an agent, and the timezone of `cron_expr`. If it can only prompt an agent, record the decision to run the Scheduler in-process.
@@ -34,7 +34,7 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - _Requirements: 1.12_
 
 - [ ] 2. Foundation: settings, errors, locale, crew loading, auth, store, app factory
-  - [ ] 2.1 Settings, error handling and locale
+  - [x] 2.1 Settings, error handling and locale
     - Add `config.py` (`Settings.load()` reads `ORGANIZER_TOKEN`, `DEMO_NOW`, data dir, `CREW_DIR`). Per the spike, the token source may differ. Exit non-zero with a message naming the setting when the token is missing or empty. Never use a default.
     - Add `errors.py` (`ApiError`, code-to-status table from `docs/api.md`, handlers for `ApiError`, `RequestValidationError`, `HTTPException` and unhandled exceptions). Responses use `{"error": {"code", "details"?}}`, contain no prose, and `extra_forbidden` maps to field code `unknown_field`.
     - Add `locale.py` (`resolve_locale`) and a middleware that sets `request.state.locale` and `Content-Language` on every response, including errors.
