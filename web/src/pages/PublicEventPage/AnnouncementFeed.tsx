@@ -47,13 +47,13 @@ export default function AnnouncementFeed({ slug, timeZone }: AnnouncementFeedPro
           {query.isRefetchError && (
             <p
               role="status"
-              className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+              className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning"
             >
               {t('announcements.stale')}
             </p>
           )}
           {data.items.length === 0 ? (
-            <p className="rounded-md border border-gray-200 bg-gray-50 p-4 text-base text-gray-700">
+            <p className="rounded-md border border-line bg-card p-4 text-base text-fg-secondary">
               {t('announcements.empty')}
             </p>
           ) : (
@@ -79,11 +79,11 @@ function AnnouncementItem({ announcement, timeZone }: { announcement: Announceme
   return (
     <li
       data-announcement-id={announcement.id}
-      className="flex min-w-0 flex-col gap-1 rounded-md border border-gray-200 bg-white p-3 text-gray-900"
+      className="flex min-w-0 flex-col gap-1 rounded-md border border-line bg-panel p-3 text-fg"
     >
       {/* Plain text only: React escapes it, and line breaks from the template are kept. */}
       <p className="text-base break-words whitespace-pre-line">{announcement.text}</p>
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-fg-muted">
         <span className="sr-only">{t('announcements.sent_at')} </span>
         <time dateTime={announcement.sent_at}>
           {formatDate(announcement.sent_at, timeZone, undefined, SENT_AT_FORMAT)}
@@ -104,12 +104,12 @@ function NotificationControl() {
   if (status === 'unsupported') return null
 
   if (status === 'granted') {
-    return <p className="text-sm text-gray-700">{t('announcements.notify_on')}</p>
+    return <p className="text-sm text-fg-secondary">{t('announcements.notify_on')}</p>
   }
 
   if (status === 'denied') {
     return (
-      <p className="rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-800">
+      <p className="rounded-md border border-line bg-card px-3 py-2 text-sm text-fg">
         {t('announcements.notify_denied')}
       </p>
     )
@@ -124,13 +124,13 @@ function NotificationControl() {
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-blue-200 bg-blue-50 p-3 text-blue-950">
+    <div className="flex flex-col gap-2 rounded-md border border-info/30 bg-info/10 p-3 text-info">
       <p className="text-sm">{t('announcements.notify_prompt')}</p>
       <button
         type="button"
         onClick={onClick}
         disabled={requesting}
-        className="min-h-11 min-w-11 self-start rounded-md border border-blue-700 bg-white px-4 text-base font-medium text-blue-800 hover:bg-blue-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-60"
+        className="min-h-11 min-w-11 self-start rounded-md border border-accent bg-panel px-4 text-base font-medium text-info hover:bg-info/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:opacity-60"
       >
         {t('announcements.notify_button')}
       </button>

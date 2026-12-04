@@ -19,7 +19,7 @@ export default function MentorOnDuty({ date, roster }: MentorOnDutyProps) {
 
   if (assignment.member_id === null) {
     return (
-      <p data-on-duty="none" className="text-sm font-medium text-amber-900">
+      <p data-on-duty="none" className="text-sm font-medium text-warning">
         {t('roster_duty.none_available', { role: roster.role })}
       </p>
     )
@@ -30,7 +30,7 @@ export default function MentorOnDuty({ date, roster }: MentorOnDutyProps) {
   return (
     <p data-on-duty={assignment.member_id} className="text-sm break-words">
       {t('roster_duty.on_duty', { role: roster.role, name })}
-      {assignment.swapped && <span className="text-gray-600"> ({t('roster_duty.swapped')})</span>}
+      {assignment.swapped && <span className="text-fg-muted"> ({t('roster_duty.swapped')})</span>}
     </p>
   )
 }

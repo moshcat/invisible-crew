@@ -99,13 +99,13 @@ function OrganizerLinkScreen({ variant, crew, slug }: OrganizerLinkScreenProps) 
     <section
       data-testid={`token-gate-${variant}`}
       role={variant === 'invalid' ? 'alert' : undefined}
-      className="flex flex-col gap-4 rounded-md border border-gray-300 bg-white p-4"
+      className="flex flex-col gap-4 rounded-md border border-line bg-panel p-4"
     >
       <h2 className="text-xl font-semibold">{t(SCREEN_TEXT[variant].title)}</h2>
       <p className="text-base">{t(SCREEN_TEXT[variant].body)}</p>
       <Link
         to={publicPath}
-        className="inline-flex min-h-11 items-center self-start rounded-md border border-gray-300 bg-white px-4 text-base font-medium text-blue-800 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        className="inline-flex min-h-11 items-center self-start rounded-md border border-line bg-panel px-4 text-base font-medium text-info hover:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         {t('token_gate.to_public_page')}
       </Link>

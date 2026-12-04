@@ -90,10 +90,10 @@ export default function AskBox({ slug }: AskBoxProps) {
       </h2>
 
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2">
-        <label htmlFor={inputId} className="text-base font-medium text-gray-900">
+        <label htmlFor={inputId} className="text-base font-medium text-fg">
           {t('ask.label')}
         </label>
-        <p id={hintId} className="text-sm text-gray-700">
+        <p id={hintId} className="text-sm text-fg-secondary">
           {t('ask.hint', { max: ASK_MAX_LENGTH })}
         </p>
         <textarea
@@ -103,11 +103,11 @@ export default function AskBox({ slug }: AskBoxProps) {
           rows={3}
           aria-describedby={`${hintId} ${counterId}`}
           aria-invalid={tooLong || undefined}
-          className="w-full min-w-0 rounded-md border border-gray-400 bg-white p-3 text-base text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="w-full min-w-0 rounded-md border border-line-strong bg-panel p-3 text-base text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         />
         <p
           id={counterId}
-          className={tooLong ? 'text-sm font-medium text-red-800' : 'text-sm text-gray-600'}
+          className={tooLong ? 'text-sm font-medium text-danger' : 'text-sm text-fg-muted'}
         >
           {tooLong
             ? t('ask.too_long', { max: ASK_MAX_LENGTH })
@@ -116,7 +116,7 @@ export default function AskBox({ slug }: AskBoxProps) {
         <button
           type="submit"
           disabled={!canSubmit}
-          className="min-h-11 min-w-11 self-start rounded-md bg-blue-700 px-5 text-base font-medium text-white hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-gray-400"
+          className="min-h-11 min-w-11 self-start rounded-md bg-accent px-5 text-base font-medium text-on-accent hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-line-strong"
         >
           {mutation.isPending ? t('ask.submitting') : t('ask.submit')}
         </button>
@@ -124,7 +124,7 @@ export default function AskBox({ slug }: AskBoxProps) {
 
       {error !== null &&
         (rateLimited ? (
-          <div role="alert" className="flex flex-col gap-1 rounded-md border border-red-200 bg-red-50 p-4 text-base text-red-900">
+          <div role="alert" className="flex flex-col gap-1 rounded-md border border-danger/30 bg-danger/10 p-4 text-base text-danger">
             <p>{translateError('rate_limited')}</p>
             {retryRemaining > 0 && <p className="text-sm">{t('ask.retry_in', { seconds: retryRemaining })}</p>}
           </div>
@@ -148,9 +148,9 @@ function AskResultView({ result }: { result: AskResult }) {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-md border border-gray-200 bg-white p-4 text-gray-900">
+    <div className="flex min-w-0 flex-col gap-3 rounded-md border border-line bg-panel p-4 text-fg">
       <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-gray-600">{t('ask.asked')}</p>
+        <p className="text-sm font-medium text-fg-muted">{t('ask.asked')}</p>
         <p className="text-base break-words whitespace-pre-line">{result.question}</p>
       </div>
       <OutcomeView outcome={outcome} />
@@ -171,20 +171,20 @@ function OutcomeView({ outcome }: { outcome: Exclude<AskOutcome, { kind: 'unreco
       return (
         <div className="flex flex-col gap-2">
           <Answer text={outcome.answer} lang={outcome.locale} />
-          <p className="self-start rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-800">
+          <p className="self-start rounded-full bg-sunken px-3 py-1 text-sm font-medium text-fg">
             {t('ask.from_faq')}
           </p>
         </div>
       )
     case 'forwarded':
       return (
-        <p role="status" className="rounded-md border border-blue-200 bg-blue-50 p-3 text-base text-blue-950">
+        <p role="status" className="rounded-md border border-info/30 bg-info/10 p-3 text-base text-info">
           {t('ask.forwarded')}
         </p>
       )
     case 'refused':
       return (
-        <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-base text-amber-900">
+        <p role="status" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-base text-warning">
           {translateError(outcome.code)}
         </p>
       )
@@ -194,7 +194,7 @@ function OutcomeView({ outcome }: { outcome: Exclude<AskOutcome, { kind: 'unreco
 function Answer({ text, lang }: { text: string; lang: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-sm font-medium text-gray-600">{t('ask.answer')}</p>
+      <p className="text-sm font-medium text-fg-muted">{t('ask.answer')}</p>
       <p lang={lang} className="text-base break-words whitespace-pre-line">
         {text}
       </p>
@@ -208,15 +208,15 @@ function Answer({ text, lang }: { text: string; lang: string }) {
  */
 function SourceCitation({ source }: { source: DocumentSource }) {
   return (
-    <figure className="flex flex-col gap-2 rounded-md border-l-4 border-blue-700 bg-gray-50 p-3">
-      <figcaption className="text-sm font-semibold text-gray-800">{t('ask.source_title')}</figcaption>
+    <figure className="flex flex-col gap-2 rounded-md border-l-4 border-accent bg-card p-3">
+      <figcaption className="text-sm font-semibold text-fg">{t('ask.source_title')}</figcaption>
       <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-3">
-        <dt className="font-medium text-gray-600">{t('ask.source_document')}</dt>
-        <dd className="break-words text-gray-900">{source.document}</dd>
-        <dt className="font-medium text-gray-600">{t('ask.source_section')}</dt>
-        <dd className="break-words text-gray-900">{source.section}</dd>
-        <dt className="font-medium text-gray-600">{t('ask.source_quote')}</dt>
-        <dd className="break-words whitespace-pre-line text-gray-900">
+        <dt className="font-medium text-fg-muted">{t('ask.source_document')}</dt>
+        <dd className="break-words text-fg">{source.document}</dd>
+        <dt className="font-medium text-fg-muted">{t('ask.source_section')}</dt>
+        <dd className="break-words text-fg">{source.section}</dd>
+        <dt className="font-medium text-fg-muted">{t('ask.source_quote')}</dt>
+        <dd className="break-words whitespace-pre-line text-fg">
           <blockquote>{source.quote}</blockquote>
         </dd>
       </dl>

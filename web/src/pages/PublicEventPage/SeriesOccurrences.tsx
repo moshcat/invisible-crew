@@ -73,10 +73,10 @@ function SeriesBody({ series, roster, rosterError, onRosterRetry }: SeriesBodyPr
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <p className="text-base font-medium break-words text-gray-900">{series.title}</p>
+      <p className="text-base font-medium break-words text-fg">{series.title}</p>
       {rosterError !== undefined && <ErrorState error={rosterError} onRetry={onRosterRetry} />}
       {rows.length === 0 ? (
-        <p className="rounded-md border border-gray-200 bg-gray-50 p-4 text-base text-gray-700">
+        <p className="rounded-md border border-line bg-card p-4 text-base text-fg-secondary">
           {t('series.empty')}
         </p>
       ) : (
@@ -114,8 +114,8 @@ function OccurrenceRow({ occurrence, timeZone, location, roster }: OccurrenceRow
       data-row="occurrence"
       data-date={occurrence.date}
       data-moved={moved ? 'true' : undefined}
-      className={`flex min-w-0 flex-col gap-2 rounded-md border p-3 text-gray-900 ${
-        moved ? 'border-amber-400 bg-amber-50' : 'border-gray-200 bg-white'
+      className={`flex min-w-0 flex-col gap-2 rounded-md border p-3 text-fg ${
+        moved ? 'border-warning/60 bg-warning/10' : 'border-line bg-panel'
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -123,13 +123,13 @@ function OccurrenceRow({ occurrence, timeZone, location, roster }: OccurrenceRow
           <time dateTime={occurrence.date}>{formatDate(occurrence.date)}</time>
         </p>
         {moved && (
-          <span className="shrink-0 rounded-full border border-amber-500 bg-white px-2 py-0.5 text-sm font-medium text-amber-900">
+          <span className="shrink-0 rounded-full border border-warning/60 bg-panel px-2 py-0.5 text-sm font-medium text-warning">
             {t('series.moved')}
           </span>
         )}
       </div>
       {occurrence.moved_from !== null && (
-        <p className="text-sm text-amber-950">
+        <p className="text-sm text-warning">
           {t('series.moved_from', { date: formatDate(occurrence.moved_from) })}
         </p>
       )}
@@ -154,12 +154,12 @@ function SkippedRow({ date }: { date: string }) {
     <li
       data-row="skipped"
       data-date={date}
-      className="flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-md border border-dashed border-gray-400 bg-gray-50 p-3 text-gray-700"
+      className="flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-md border border-dashed border-line-strong bg-card p-3 text-fg-secondary"
     >
       <p className="min-w-0 text-base line-through">
         <time dateTime={date}>{formatDate(date)}</time>
       </p>
-      <span className="shrink-0 rounded-full border border-gray-400 bg-white px-2 py-0.5 text-sm font-medium text-gray-800">
+      <span className="shrink-0 rounded-full border border-line-strong bg-panel px-2 py-0.5 text-sm font-medium text-fg">
         {t('series.skipped')}
       </span>
     </li>

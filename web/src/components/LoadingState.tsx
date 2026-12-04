@@ -17,13 +17,13 @@ export default function LoadingState({ labelKey = 'common.loading', className }:
     <div
       role="status"
       aria-live="polite"
-      className={['flex min-h-11 items-center gap-3 py-2 text-base text-gray-700', className]
+      className={['flex min-h-11 items-center gap-3 py-2 text-base text-fg-secondary', className]
         .filter(Boolean)
         .join(' ')}
     >
       <span
         aria-hidden="true"
-        className="size-5 shrink-0 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600 motion-reduce:animate-none"
+        className="size-5 shrink-0 animate-spin rounded-full border-2 border-line border-t-blue-600 motion-reduce:animate-none"
       />
       <span>{t(labelKey)}</span>
     </div>

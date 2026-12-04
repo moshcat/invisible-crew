@@ -41,11 +41,11 @@ const FREQS: readonly RecurrenceFreq[] = ['daily', 'weekly', 'monthly']
 const WEEKDAYS: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
 const INPUT_CLASS =
-  'min-h-11 w-full rounded-md border border-gray-400 bg-white px-3 text-base text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 aria-[invalid=true]:border-red-700'
+  'min-h-11 w-full rounded-md border border-line-strong bg-panel px-3 text-base text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-[invalid=true]:border-danger'
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 rounded-md border-2 border-gray-800 bg-white px-4 text-base font-semibold text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-h-11 min-w-11 rounded-md border-2 border-fg bg-panel px-4 text-base font-semibold text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 const SMALL_BUTTON_CLASS =
-  'min-h-11 min-w-11 self-start rounded-md border border-gray-500 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600'
+  'min-h-11 min-w-11 self-start rounded-md border border-line-strong bg-panel px-3 text-sm font-medium text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 // ---------------------------------------------------------------------------
 // Form state <-> Contract values
@@ -232,7 +232,7 @@ function OccurrenceText({ occurrence }: { occurrence: Occurrence }) {
       {'–'}
       <time dateTime={occurrence.end}>{end?.time ?? occurrence.end}</time>
       {occurrence.moved_from !== null && (
-        <span className="ml-2 text-sm text-gray-700">
+        <span className="ml-2 text-sm text-fg-secondary">
           {t('series_panel.moved_from', { date: formatDate(occurrence.moved_from) })}
         </span>
       )}
@@ -251,7 +251,7 @@ function domId(base: string, path: string): string {
 function FieldErrorText({ id, code }: { id: string; code: string | undefined }) {
   if (code === undefined) return null
   return (
-    <p id={id} data-field-error className="text-sm text-red-700">
+    <p id={id} data-field-error className="text-sm text-danger">
       {fieldMessage(code)}
     </p>
   )
@@ -294,7 +294,7 @@ function TextField({ base, path, label, value, onChange, errors, type = 'text', 
         className={INPUT_CLASS}
       />
       {hint !== undefined && (
-        <p id={hintId} className="text-sm text-gray-700">
+        <p id={hintId} className="text-sm text-fg-secondary">
           {hint}
         </p>
       )}
@@ -305,7 +305,7 @@ function TextField({ base, path, label, value, onChange, errors, type = 'text', 
 
 function Fieldset({ legend, children, error }: { legend: string; children: ReactNode; error?: ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-3 rounded-md border border-gray-300 p-3">
+    <fieldset className="flex flex-col gap-3 rounded-md border border-line p-3">
       <legend className="px-1 text-base font-semibold">{legend}</legend>
       {children}
       {error}
@@ -506,7 +506,7 @@ function SeriesForm({ slug }: { slug: string }) {
               <legend className="text-sm font-medium">{t('series_panel.field_weekdays')}</legend>
               <div className="flex flex-wrap gap-2">
                 {WEEKDAYS.map((day) => (
-                  <label key={day} className="flex min-h-11 items-center gap-2 rounded-md border border-gray-300 px-3">
+                  <label key={day} className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3">
                     <input
                       type="checkbox"
                       name="recurrence.weekdays"
@@ -555,7 +555,7 @@ function SeriesForm({ slug }: { slug: string }) {
 
         <Fieldset legend={t('series_panel.agenda_heading')} error={groupError('agenda')}>
           {form.agenda.map((row, index) => (
-            <div key={index} className="flex flex-col gap-2 rounded-md border border-gray-200 p-3">
+            <div key={index} className="flex flex-col gap-2 rounded-md border border-line p-3">
               <p className="text-sm font-semibold">{t('series_panel.agenda_item', { n: index + 1 })}</p>
               {(['title', 'minutes', 'min_minutes'] as const).map((key) => (
                 <TextField
@@ -605,9 +605,9 @@ function SeriesForm({ slug }: { slug: string }) {
           </label>
           {!form.useDefaultReminders && (
             <>
-              {form.reminders.length === 0 && <p className="text-sm text-gray-700">{t('series_panel.reminders_none')}</p>}
+              {form.reminders.length === 0 && <p className="text-sm text-fg-secondary">{t('series_panel.reminders_none')}</p>}
               {form.reminders.map((row, index) => (
-                <div key={index} className="flex flex-col gap-2 rounded-md border border-gray-200 p-3">
+                <div key={index} className="flex flex-col gap-2 rounded-md border border-line p-3">
                   <p className="text-sm font-semibold">{t('series_panel.reminder_item', { n: index + 1 })}</p>
                   {(['template', 'before_minutes'] as const).map((key) => (
                     <TextField
@@ -671,7 +671,7 @@ function SeriesForm({ slug }: { slug: string }) {
       )}
 
       {created !== null && (
-        <p role="status" className="rounded-md border border-green-300 bg-green-50 p-3 text-base text-green-900">
+        <p role="status" className="rounded-md border border-success/40 bg-success/10 p-3 text-base text-success">
           {t('series_panel.created', {
             occurrences: formatNumber(created.series.occurrence_count),
             reminders: formatNumber(created.reminder_count),
@@ -686,7 +686,7 @@ function SeriesPreview({ response }: { response: CreateSeriesPreviewResponse }) 
   const { series, reminders, reminder_count } = response
   return (
     <div className="flex flex-col gap-4" data-preview="series">
-      <p role="status" className="rounded-md bg-amber-50 p-3 text-amber-900">
+      <p role="status" className="rounded-md bg-warning/10 p-3 text-warning">
         {t('series_panel.not_scheduled')}
       </p>
       <div className="flex flex-col gap-2">
@@ -710,7 +710,7 @@ function SeriesPreview({ response }: { response: CreateSeriesPreviewResponse }) 
           <ul className="flex flex-col gap-2">
             {reminders.map((reminder, index) => (
               <li key={`${reminder.send_at}-${index}`} className="flex flex-col">
-                <span className="text-sm text-gray-700">
+                <span className="text-sm text-fg-secondary">
                   {t('series_panel.reminder_send_at')} <DateTimeText value={reminder.send_at} />
                 </span>
                 <span>{reminder.text}</span>
@@ -886,7 +886,7 @@ function ExceptionForm({ slug }: { slug: string }) {
         )}
 
         {dateError !== null && (
-          <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-base text-red-900">
+          <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 p-3 text-base text-danger">
             {dateError}
           </p>
         )}
@@ -910,7 +910,7 @@ function ExceptionForm({ slug }: { slug: string }) {
       )}
 
       {applied && (
-        <p role="status" className="rounded-md border border-green-300 bg-green-50 p-3 text-base text-green-900">
+        <p role="status" className="rounded-md border border-success/40 bg-success/10 p-3 text-base text-success">
           {t('series_panel.exception_applied')}
         </p>
       )}
@@ -922,7 +922,7 @@ function ExceptionPreview({ response }: { response: SeriesExceptionResponse }) {
   const { exception, occurrence, reminders_cancelled, reminders_scheduled, notice } = response
   return (
     <div className="flex flex-col gap-3" data-preview="exception">
-      <p role="status" className="rounded-md bg-amber-50 p-3 text-amber-900">
+      <p role="status" className="rounded-md bg-warning/10 p-3 text-warning">
         {t('series_panel.exception_not_changed')}
       </p>
       {occurrence !== null ? (
@@ -944,7 +944,7 @@ function ExceptionPreview({ response }: { response: SeriesExceptionResponse }) {
       <div>
         <h4 className="font-semibold">{t('series_panel.notice_heading')}</h4>
         {notice !== null ? (
-          <blockquote className="border-l-4 border-gray-300 pl-3">{notice.text}</blockquote>
+          <blockquote className="border-l-4 border-line pl-3">{notice.text}</blockquote>
         ) : (
           <p>{t('series_panel.no_notice')}</p>
         )}

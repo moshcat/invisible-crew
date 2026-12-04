@@ -39,7 +39,7 @@ const PREVIEW_TERMINAL_CODES: readonly string[] = ['no_event_today', 'event_ende
 const APPLY_STALE_CODES: readonly string[] = ['no_pending_delay', 'delay_preview_stale']
 
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 rounded-md border-2 border-gray-800 bg-white px-4 text-base font-semibold text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-h-11 min-w-11 rounded-md border-2 border-fg bg-panel px-4 text-base font-semibold text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 
 /** Parses the minutes field. Returns the integer when it is 1 to 240, else `null`. */
 export function parseDelayMinutes(value: string): number | null {
@@ -170,7 +170,7 @@ export default function DelayPanel({ slug }: { slug: string }) {
       <h3 id={headingId} className="text-lg font-semibold">
         {t('delay.heading')}
       </h3>
-      <p className="text-base text-gray-700">{t('delay.intro')}</p>
+      <p className="text-base text-fg-secondary">{t('delay.intro')}</p>
 
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1">
@@ -188,9 +188,9 @@ export default function DelayPanel({ slug }: { slug: string }) {
             onChange={(event) => setMinutesInput(event.target.value)}
             aria-describedby={hintId}
             aria-invalid={minutesInput !== '' && minutes === null}
-            className="min-h-11 w-40 rounded-md border border-gray-400 px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="min-h-11 w-40 rounded-md border border-line-strong px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
-          <p id={hintId} className="text-sm text-gray-600">
+          <p id={hintId} className="text-sm text-fg-muted">
             {t('delay.minutes_hint', { min: DELAY_MIN_MINUTES, max: DELAY_MAX_MINUTES })}
           </p>
         </div>
@@ -211,7 +211,7 @@ export default function DelayPanel({ slug }: { slug: string }) {
             <ErrorState error={previewError} onRetry={requestNewPreview} />
           )}
           {nextDate !== null && (
-            <p className="text-base text-gray-700">{t('timeline.next_date', { date: formatDate(nextDate) })}</p>
+            <p className="text-base text-fg-secondary">{t('timeline.next_date', { date: formatDate(nextDate) })}</p>
           )}
         </div>
       )}
@@ -251,7 +251,7 @@ export default function DelayPanel({ slug }: { slug: string }) {
           <div className="flex flex-col gap-1">
             <h4 className="text-base font-semibold">{t('delay.preview_heading', { minutes: preview.minutes })}</h4>
             {expired ? (
-              <div role="status" className="flex flex-col gap-2 rounded-md border border-amber-300 bg-amber-50 p-3">
+              <div role="status" className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/10 p-3">
                 <p className="text-base">{t('delay.expired')}</p>
                 <button
                   type="button"
@@ -263,7 +263,7 @@ export default function DelayPanel({ slug }: { slug: string }) {
                 </button>
               </div>
             ) : (
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-fg-secondary">
                 {t('delay.expires_in')}{' '}
                 <time role="timer" dateTime={`PT${secondsLeft}S`} className="font-mono font-semibold">
                   {formatCountdown(secondsLeft)}
@@ -325,10 +325,10 @@ type PlanCardProps = {
 
 function PlanCard({ name, plan, remaining, locale, canApply, onApply }: PlanCardProps) {
   return (
-    <article data-plan={name} className="flex flex-col gap-3 rounded-md border border-gray-300 bg-white p-4">
+    <article data-plan={name} className="flex flex-col gap-3 rounded-md border border-line bg-panel p-4">
       <div className="flex flex-col gap-1">
         <h5 className="text-base font-semibold">{t(PLAN_LABEL[name])}</h5>
-        <p className="text-sm text-gray-700">{t(PLAN_DESCRIPTION[name])}</p>
+        <p className="text-sm text-fg-secondary">{t(PLAN_DESCRIPTION[name])}</p>
       </div>
       <PlanTimes plan={plan} remaining={remaining} locale={locale} />
       <PlanTotals plan={plan} locale={locale} />
@@ -356,7 +356,7 @@ function PlanTimes({ plan, remaining, locale }: { plan: DelayPlan; remaining: Re
               <time dateTime={session.end}>{formatEventTime(session.end, locale)}</time>
             </span>
             {before !== undefined && (
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-fg-muted">
                 {t('delay.session_was', {
                   start: formatEventTime(before.start, locale),
                   end: formatEventTime(before.end, locale),
@@ -391,7 +391,7 @@ function PlanTotals({ plan, locale }: { plan: DelayPlan; locale: Locale }) {
 
 function AppliedNotice({ applied }: { applied: DelayApplyResponse }) {
   return (
-    <div role="status" className="flex flex-col gap-2 rounded-md border border-green-300 bg-green-50 p-4 text-base">
+    <div role="status" className="flex flex-col gap-2 rounded-md border border-success/40 bg-success/10 p-4 text-base">
       <p className="font-semibold">{t('delay.applied_heading')}</p>
       {/* Notice text from the API, rendered as plain text (Requirement 10.10). */}
       <p className="whitespace-pre-line">{applied.notice.text}</p>

@@ -13,15 +13,15 @@ const STATE_LABEL: Record<SessionState, MessageKey> = {
 
 // Each state has its own text label; the colors only repeat it (Requirement 5.3).
 const STATE_BADGE: Record<SessionState, string> = {
-  done: 'border-gray-300 bg-gray-100 text-gray-700',
-  live: 'border-green-700 bg-green-700 text-white',
-  upcoming: 'border-blue-300 bg-blue-50 text-blue-900',
+  done: 'border-line bg-sunken text-fg-secondary',
+  live: 'border-success bg-success text-page',
+  upcoming: 'border-info/40 bg-info/10 text-info',
 }
 
 const STATE_ROW: Record<SessionState, string> = {
-  done: 'border-gray-200 bg-white text-gray-600',
-  live: 'border-green-700 bg-green-50 text-gray-900',
-  upcoming: 'border-gray-200 bg-white text-gray-900',
+  done: 'border-line bg-panel text-fg-muted',
+  live: 'border-success bg-success/10 text-fg',
+  upcoming: 'border-line bg-panel text-fg',
 }
 
 const PLAN_LABEL: Record<AppliedDelay['plan'], MessageKey> = {
@@ -59,7 +59,7 @@ export default function TimelineView({ slug }: TimelineViewProps) {
           {query.isRefetchError && (
             <p
               role="status"
-              className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+              className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning"
             >
               {t('timeline.stale')}
             </p>
@@ -80,10 +80,10 @@ function TimelineError({ error, onRetry }: { error: unknown; onRetry: () => void
 function TimelineBody({ today }: { today: TodayResponse }) {
   if (today.status === 'none') {
     return (
-      <div className="flex flex-col gap-1 rounded-md border border-gray-200 bg-gray-50 p-4 text-base">
+      <div className="flex flex-col gap-1 rounded-md border border-line bg-card p-4 text-base">
         <p className="font-medium">{t('timeline.none')}</p>
         {today.next_date !== null && (
-          <p className="text-gray-700">{t('timeline.next_date', { date: formatDate(today.next_date) })}</p>
+          <p className="text-fg-secondary">{t('timeline.next_date', { date: formatDate(today.next_date) })}</p>
         )}
       </div>
     )
@@ -91,13 +91,13 @@ function TimelineBody({ today }: { today: TodayResponse }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <p className="text-base text-gray-700">
-        <span className="font-medium break-words text-gray-900">{today.title}</span>
+      <p className="text-base text-fg-secondary">
+        <span className="font-medium break-words text-fg">{today.title}</span>
         {' · '}
         <time dateTime={today.date}>{formatDate(today.date)}</time>
       </p>
       {today.status === 'ended' && (
-        <p className="rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-base font-medium text-gray-800">
+        <p className="rounded-md border border-line bg-sunken px-3 py-2 text-base font-medium text-fg">
           {t('timeline.ended')}
         </p>
       )}
@@ -115,7 +115,7 @@ function DelayBanner({ delay, timeZone }: { delay: AppliedDelay; timeZone: strin
   return (
     <div
       data-testid="delay-banner"
-      className="flex flex-col gap-1 rounded-md border border-amber-400 bg-amber-50 p-4 text-base text-amber-950"
+      className="flex flex-col gap-1 rounded-md border border-warning/60 bg-warning/10 p-4 text-base text-warning"
     >
       <p className="font-medium">{t('timeline.delay', { minutes: delay.minutes })}</p>
       <p>{t(PLAN_LABEL[delay.plan])}</p>

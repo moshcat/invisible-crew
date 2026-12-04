@@ -34,10 +34,10 @@ const CORRECTION_MAX_LENGTH = 2000
 const FILE_ERROR_CODES = ['file_required', 'too_many_files', 'file_type_unsupported', 'file_too_large']
 
 const INPUT_CLASS =
-  'min-h-11 w-full rounded-md border border-gray-400 bg-white px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600'
+  'min-h-11 w-full rounded-md border border-line-strong bg-panel px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 self-start rounded-md border-2 border-gray-800 bg-white px-4 text-base font-semibold text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-h-11 min-w-11 self-start rounded-md border-2 border-fg bg-panel px-4 text-base font-semibold text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 
 function details(error: unknown): Record<string, unknown> {
   if (!isApiError(error)) return {}
@@ -233,7 +233,7 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
               aria-describedby={`${ids}-files-hint`}
               className="min-h-11 text-base"
             />
-            <p id={`${ids}-files-hint`} className="text-sm text-gray-700">
+            <p id={`${ids}-files-hint`} className="text-sm text-fg-secondary">
               {t('program_panel.files_hint')}
             </p>
             {files.length > 0 && (
@@ -284,7 +284,7 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
           </div>
           {uploadNotice !== null && <NoticeBox notice={uploadNotice} />}
           {upload.isPending && (
-            <p role="status" aria-live="polite" className="text-base text-gray-700">
+            <p role="status" aria-live="polite" className="text-base text-fg-secondary">
               {t('program_panel.uploading')}
             </p>
           )}
@@ -297,12 +297,12 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
       {draft !== null && <DraftView draft={draft} />}
 
       {confirmed !== null && (
-        <p role="status" className="rounded-md border border-green-300 bg-green-50 p-4 text-base text-green-900">
+        <p role="status" className="rounded-md border border-success/40 bg-success/10 p-4 text-base text-success">
           {t('program_panel.confirmed_success', { count: formatNumber(confirmed.reminders_scheduled) })}
         </p>
       )}
       {confirmed === null && isConfirmed && (
-        <p role="status" className="text-base text-gray-800">
+        <p role="status" className="text-base text-fg">
           {t('program_panel.confirmed_note')}
         </p>
       )}
@@ -319,9 +319,9 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
             rows={4}
             onChange={(event) => setCorrection(event.target.value)}
             aria-describedby={`${ids}-correction-hint`}
-            className="w-full rounded-md border border-gray-400 bg-white p-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="w-full rounded-md border border-line-strong bg-panel p-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
-          <p id={`${ids}-correction-hint`} className="text-sm text-gray-700">
+          <p id={`${ids}-correction-hint`} className="text-sm text-fg-secondary">
             {t('program_panel.correction_count', {
               count: correction.length,
               max: CORRECTION_MAX_LENGTH,
@@ -329,7 +329,7 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
           </p>
           {correctionNotice !== null && <NoticeBox notice={correctionNotice} />}
           {correct.isPending && (
-            <p role="status" aria-live="polite" className="text-base text-gray-700">
+            <p role="status" aria-live="polite" className="text-base text-fg-secondary">
               {t('program_panel.correction_pending')}
             </p>
           )}
@@ -390,7 +390,7 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
 
 function NoticeBox({ notice }: { notice: Notice }) {
   return (
-    <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-base text-red-900">
+    <div role="alert" className="rounded-md border border-danger/30 bg-danger/10 p-4 text-base text-danger">
       <p>{notice.text}</p>
       {notice.fileName != null && notice.fileName !== '' && (
         <p>{t('program_panel.error_file', { name: notice.fileName })}</p>
@@ -399,7 +399,7 @@ function NoticeBox({ notice }: { notice: Notice }) {
   )
 }
 
-const HIGHLIGHT_CLASS = 'border-amber-500 bg-amber-50'
+const HIGHLIGHT_CLASS = 'border-warning/60 bg-warning/10'
 
 function DraftView({ draft }: { draft: Program }) {
   const ids = useId()
@@ -436,7 +436,7 @@ function DraftView({ draft }: { draft: Program }) {
                 className={`rounded-md border p-3 ${HIGHLIGHT_CLASS}`}
               >
                 <p>{t(warningMessageKey(warning.code))}</p>
-                <p className="text-sm text-gray-700">
+                <p className="text-sm text-fg-secondary">
                   {t('program_panel.warning_path', { path: warning.path })}
                 </p>
               </li>
@@ -455,7 +455,7 @@ function DraftView({ draft }: { draft: Program }) {
               data-phase-index={phaseIndex}
               data-highlighted={phaseFlagged ? 'true' : undefined}
               aria-describedby={describedBy(phaseWarnings)}
-              className={`flex flex-col gap-2 rounded-md border p-3 ${phaseFlagged ? HIGHLIGHT_CLASS : 'border-gray-300'}`}
+              className={`flex flex-col gap-2 rounded-md border p-3 ${phaseFlagged ? HIGHLIGHT_CLASS : 'border-line'}`}
             >
               <p className="font-semibold">{phase.title}</p>
               <p className="text-sm">
@@ -464,7 +464,7 @@ function DraftView({ draft }: { draft: Program }) {
                   end: formatDate(phase.end_date, draft.timezone),
                 })}
               </p>
-              {phaseFlagged && <p className="text-sm font-medium text-amber-900">{t('program_panel.warning_flag')}</p>}
+              {phaseFlagged && <p className="text-sm font-medium text-warning">{t('program_panel.warning_flag')}</p>}
               {phase.sessions.length === 0 ? (
                 <p className="text-sm">{t('program_panel.no_sessions')}</p>
               ) : (
@@ -478,7 +478,7 @@ function DraftView({ draft }: { draft: Program }) {
                         data-session-index={sessionIndex}
                         data-highlighted={flagged ? 'true' : undefined}
                         aria-describedby={describedBy(sessionWarnings)}
-                        className={`rounded-md border p-2 ${flagged ? HIGHLIGHT_CLASS : 'border-gray-200'}`}
+                        className={`rounded-md border p-2 ${flagged ? HIGHLIGHT_CLASS : 'border-line'}`}
                       >
                         <p className="font-medium">{session.title}</p>
                         <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
@@ -492,7 +492,7 @@ function DraftView({ draft }: { draft: Program }) {
                           <dd>{session.location}</dd>
                         </dl>
                         {flagged && (
-                          <p className="text-sm font-medium text-amber-900">{t('program_panel.warning_flag')}</p>
+                          <p className="text-sm font-medium text-warning">{t('program_panel.warning_flag')}</p>
                         )}
                       </li>
                     )

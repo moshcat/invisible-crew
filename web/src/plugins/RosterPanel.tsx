@@ -74,9 +74,9 @@ function toDraft(members: RosterMember[]): RosterDraftMember[] {
 }
 
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 rounded-md border-2 border-gray-800 bg-white px-4 text-base font-semibold text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-h-11 min-w-11 rounded-md border-2 border-fg bg-panel px-4 text-base font-semibold text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 const INPUT_CLASS =
-  'min-h-11 w-full rounded-md border border-gray-500 bg-white px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600'
+  'min-h-11 w-full rounded-md border border-line-strong bg-panel px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 type RosterPanelProps = {
   /** Plugin config from `crew.yaml` (`role` is optional). */
@@ -213,7 +213,7 @@ function RosterBody({ slug, configRole }: { slug: string; configRole: string }) 
   const renderMutationError = (error: unknown, fallbackCodes: readonly string[]) => {
     if (error === null || error === undefined) return null
     const named = memberUnavailableMessage(error)
-    if (named !== null) return <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-900">{named}</p>
+    if (named !== null) return <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 p-3 text-danger">{named}</p>
     if (isApiError(error) && error.code === 'validation_failed') {
       const unmapped = serverFields?.unmapped ?? 0
       return unmapped > 0 ? <ErrorState code="validation_failed" /> : null
@@ -232,7 +232,7 @@ function RosterBody({ slug, configRole }: { slug: string; configRole: string }) 
   return (
     <div className="flex flex-col gap-6">
       {notice !== null && (
-        <p role="status" className="rounded-md border border-green-300 bg-green-50 p-3 text-green-900">
+        <p role="status" className="rounded-md border border-success/40 bg-success/10 p-3 text-success">
           {t(notice === 'saved' ? 'roster_panel.saved' : 'roster_panel.swapped')}
         </p>
       )}
@@ -242,14 +242,14 @@ function RosterBody({ slug, configRole }: { slug: string; configRole: string }) 
       <div className="flex flex-col gap-3">
         <h3 className="text-lg font-semibold">{t('roster_panel.members_heading')}</h3>
         {members.length === 0 && <p>{t('errors.roster_empty')}</p>}
-        {fieldError('members') && <p role="alert" className="text-red-800">{fieldError('members')}</p>}
+        {fieldError('members') && <p role="alert" className="text-danger">{fieldError('members')}</p>}
         <ul className="flex flex-col gap-4">
           {members.map((m, index) => (
-            <li key={index} className="flex flex-col gap-2 rounded-md border border-gray-300 p-3">
+            <li key={index} className="flex flex-col gap-2 rounded-md border border-line p-3">
               <MemberField label={t('roster_panel.member_id')} value={m.id} error={fieldError(`members.${index}.id`)} onChange={(v) => updateMember(index, { id: v })} />
               <MemberField label={t('roster_panel.member_name')} value={m.name} error={fieldError(`members.${index}.name`)} onChange={(v) => updateMember(index, { name: v })} />
               <MemberField label={t('roster_panel.member_unavailable_dates')} value={m.unavailable} error={fieldError(`members.${index}.unavailable`)} onChange={(v) => updateMember(index, { unavailable: v })} />
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-fg-secondary">
                 {t('roster_panel.count', { count: data.counts[m.id] ?? 0 })}
               </p>
               <button type="button" className={BUTTON_CLASS} onClick={() => { setNotice(null); setDraft(members.filter((_, i) => i !== index)) }}>
@@ -339,7 +339,7 @@ function MemberField({ label, value, error, onChange }: { label: string; value: 
         onChange={(e) => onChange(e.target.value)}
       />
       {error !== undefined && (
-        <p id={errId} className="text-sm text-red-800">
+        <p id={errId} className="text-sm text-danger">
           {error}
         </p>
       )}

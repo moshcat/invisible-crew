@@ -14,7 +14,7 @@ export const LESSON_MIN_CHARS = 1
 export const LESSON_MAX_CHARS = 1000
 
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 rounded-md border-2 border-gray-800 bg-white px-4 text-base font-semibold text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-h-11 min-w-11 rounded-md border-2 border-fg bg-panel px-4 text-base font-semibold text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 
 /** Length in code points, not UTF-16 units (Requirement 17.3). */
 export function lessonLength(text: string): number {
@@ -110,13 +110,13 @@ export default function RecapPanel({ slug }: { slug: string }) {
           rows={4}
           aria-describedby={fieldCode === null ? hintId : `${hintId} ${errorId}`}
           aria-invalid={fieldCode !== null || length > LESSON_MAX_CHARS}
-          className="min-h-11 w-full rounded-md border border-gray-400 px-3 py-2 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="min-h-11 w-full rounded-md border border-line-strong px-3 py-2 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         />
-        <p id={hintId} className="text-sm text-gray-600">
+        <p id={hintId} className="text-sm text-fg-muted">
           {t('recap.lesson_hint', { count: length, max: LESSON_MAX_CHARS })}
         </p>
         {fieldCode !== null && (
-          <p id={errorId} role="alert" className="text-base text-red-800">
+          <p id={errorId} role="alert" className="text-base text-danger">
             {fieldMessage(fieldCode)}
           </p>
         )}
@@ -144,8 +144,8 @@ function Stats({ data }: { data: RecapResponse }) {
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {stats.map(([key, value]) => (
-          <div key={key} className="rounded-md border border-gray-300 bg-white p-3">
-            <dt className="text-sm text-gray-700">{t(key)}</dt>
+          <div key={key} className="rounded-md border border-line bg-panel p-3">
+            <dt className="text-sm text-fg-secondary">{t(key)}</dt>
             <dd className="text-lg font-semibold">{value}</dd>
           </div>
         ))}
@@ -154,7 +154,7 @@ function Stats({ data }: { data: RecapResponse }) {
       <div className="flex flex-col gap-1">
         <h4 className="text-base font-semibold">{t('recap.by_date')}</h4>
         {data.by_date.length === 0 ? (
-          <p className="text-base text-gray-700">{t('recap.by_date_empty')}</p>
+          <p className="text-base text-fg-secondary">{t('recap.by_date_empty')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-base">
@@ -167,7 +167,7 @@ function Stats({ data }: { data: RecapResponse }) {
               </thead>
               <tbody>
                 {data.by_date.map((row) => (
-                  <tr key={row.date} className="border-t border-gray-200">
+                  <tr key={row.date} className="border-t border-line">
                     <td className="py-1 pr-4">{formatDate(row.date)}</td>
                     <td className="py-1 pr-4">{formatNumber(row.checkins)}</td>
                     <td className="py-1">{t('recap.minutes_value', { minutes: row.delay_minutes })}</td>
@@ -182,14 +182,14 @@ function Stats({ data }: { data: RecapResponse }) {
       <div className="flex flex-col gap-1">
         <h4 className="text-base font-semibold">{t('recap.lessons')}</h4>
         {lessons.length === 0 ? (
-          <p className="text-base text-gray-700">{t('recap.lessons_empty')}</p>
+          <p className="text-base text-fg-secondary">{t('recap.lessons_empty')}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {lessons.map((lesson) => (
-              <li key={lesson.id} className="rounded-md border border-gray-300 bg-white p-3">
+              <li key={lesson.id} className="rounded-md border border-line bg-panel p-3">
                 {/* Plain text, never HTML (Requirement 17.2). */}
                 <p className="whitespace-pre-line text-base">{lesson.text}</p>
-                <time dateTime={lesson.created_at} className="text-sm text-gray-600">
+                <time dateTime={lesson.created_at} className="text-sm text-fg-muted">
                   {formatDate(lesson.created_at)}
                 </time>
               </li>

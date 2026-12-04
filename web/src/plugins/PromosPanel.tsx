@@ -13,9 +13,9 @@ import { organizerMeta } from '../lib/auth/organizerAuth.ts'
 export const PROMO_REASON_MAX = 500
 
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 rounded-md border-2 border-gray-800 bg-white px-4 text-base font-semibold text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-h-11 min-w-11 rounded-md border-2 border-fg bg-panel px-4 text-base font-semibold text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 const INPUT_CLASS =
-  'w-full rounded-md border border-gray-500 bg-white px-3 py-2 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600'
+  'w-full rounded-md border border-line-strong bg-panel px-3 py-2 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 /** Newest first, by `created_at`. */
 export function sortPromos(promos: readonly Promo[]): Promo[] {
@@ -113,13 +113,13 @@ function PromoItem({ promo, slug }: { promo: Promo; slug: string }) {
   const error = approve.error ?? reject.error
 
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-gray-300 p-3" data-promo={promo.id}>
+    <li className="flex flex-col gap-2 rounded-md border border-line p-3" data-promo={promo.id}>
       <p className="font-semibold">
         {promo.target_date} · {statusLabel(promo.status)}
       </p>
       {promo.media_url !== null && <PromoMedia id={promo.id} />}
       <p className="whitespace-pre-wrap">{promo.script}</p>
-      <p className="whitespace-pre-wrap text-gray-800">{promo.caption}</p>
+      <p className="whitespace-pre-wrap text-fg">{promo.caption}</p>
       {promo.reject_reason !== null && promo.reject_reason !== '' && (
         <p className="whitespace-pre-wrap">{t('promos.reject_reason', { reason: promo.reject_reason })}</p>
       )}
@@ -172,7 +172,7 @@ function PromoItem({ promo, slug }: { promo: Promo; slug: string }) {
             aria-invalid={reasonTooLong}
             onChange={(e) => setReason(e.target.value)}
           />
-          <p className={reasonTooLong ? 'text-sm text-red-800' : 'text-sm text-gray-700'}>
+          <p className={reasonTooLong ? 'text-sm text-danger' : 'text-sm text-fg-secondary'}>
             {reasonLength}/{PROMO_REASON_MAX}
           </p>
           <div className="flex flex-wrap gap-3">
