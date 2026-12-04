@@ -2,550 +2,565 @@
 
 ## Overview
 
-`web/` is one React 19 + TypeScript + Vite application that serves every crew. It has no server-side rendering and no crew-specific code. At runtime it reads `VITE_CREWS` (a JSON map of crew name to API base URL), picks a crew from the URL path, loads that crew's `GET /crew` response, and renders only the pages, sections and plugins the response allows.
+`web/` is one React 19 + TypeScript + Vite app that serves every crew. It has no crew-specific code: everything it renders is driven by `GET /crew` (`kind`, `roles`, `plugins`) and by the crew name in the URL, which selects a base URL from `VITE_CREWS`. The app has two audiences and three route families:
 
-The app has two audiences per crew: the **Public_Event_Page** (`/:crew/e/:slug`, no auth) and the **Organizer_Dashboard** (`/:crew/o/:slug`, token in a header). A **Crew_Picker** at `/` lists the configured crews. All business rules (schedule math, delay math, roster rotation) live in `core/`; `web/` only renders what the Contract returns and enforces UI-level safety rules (confirm-before-send, plain-text rendering of attendee input, token handling).
+- `/` — the Crew_Picker, listing the crews from `VITE_CREWS`.
+- `/:crew/e/:slug` — the Public_Event_Page (Attendee): today's timeline, announcements, ask box, series occurrences, calendar link, check-in.
+- `/:crew/o/:slug` — the Organizer_Dashboard: token flow, delay panel, question inbox, series/program panels, roster, plugins (handover, promos).
 
-This design covers M1 (Requirements 1-15, 21, 22) in full and gives the M2 plugins (Requirements 16-20) a registry-based extension point so they can be added later without touching M1 code.
+The design keeps three concerns cleanly separated, matching Requirement 1's "no crew name in code" rule and `.kiro/steering/web.md`:
 
-### Goals
+1. **Crew_Registry** parses `VITE_CREWS` once and resolves `:crew` to a base URL.
+2. **API_Client** is a thin fetch wrapper parameterized by base URL; it knows the Contract's shapes but nothing about any specific crew.
+3. **Plugin_Registry** maps a plugin `id` from `GET /crew` to a component; new crew features are added there, not as `if (crew === ...)` branches.
 
-- Match `docs/api.md` exactly: one set of TypeScript types, one API client, one MSW mock layer, all kept in sync with the same contract.
-- Render nothing crew-specific: every page, section and plugin is gated by `GET /crew`'s `kind`, `roles` and `plugins`.
-- Make unsafe actions impossible from the UI: every schedule/broadcast action goes through a shared `ConfirmStep` component, and the function that sends the final request is only reachable from the confirmed callback.
-- Keep the organizer token out of anywhere but `sessionStorage`.
-- Ship with MSW mocks good enough to demo both sample crews with no backend running.
-
-### Non-goals
-
-- Re-implementing schedule, delay or roster math in the frontend (`core/` does this; the frontend only displays results).
-- Server rendering, static generation, or a backend-for-frontend layer.
-- Building the M2 plugins themselves beyond the registry extension point (Requirement 20.5 defers them until the Contract covers them).
+Multi-crew support (Requirement 1) is additive on top of the existing single-API-URL design implied by `.kiro/steering/tech.md` (`VITE_API_URL`). This design replaces `VITE_API_URL` with `VITE_CREWS` everywhere, including `web/.env.example` and `tech.md` (Requirement 1.12), and documents the 30-second poll interval change to `docs/api.md` (the "Known contract differences" section of requirements.md).
 
 ## Architecture
 
-### High-level structure
+```mermaid
+flowchart TB
+    subgraph Routing
+        A["/ (Crew_Picker)"] --> B["/:crew/e/:slug (Public_Event_Page)"]
+        A --> C["/:crew/o/:slug (Organizer_Dashboard)"]
+    end
 
-```
-web/src/
-  main.tsx                 - entry point; conditionally starts MSW before render
-  App.tsx                  - RouterProvider + QueryClientProvider + i18n provider
-  routes/
-    CrewPicker.tsx          - "/"
-    CrewShell.tsx           - "/:crew/*" layout; loads GET /crew, provides CrewConfigContext
-    PublicEventPage.tsx     - "/:crew/e/:slug"
-    OrganizerDashboard.tsx  - "/:crew/o/:slug"
-    ConfigErrorPage.tsx     - invalid VITE_CREWS
-    CrewNotFoundPage.tsx    - unknown :crew
-  api/
-    client.ts               - fetch wrapper: base URL, headers, error mapping
-    types.ts                - TS types mirroring docs/api.md shapes
-    crewRegistry.ts         - parses VITE_CREWS
-    tokenStore.ts           - sessionStorage wrapper, scoped by crew
-    queries/                - one file per resource: today.ts, announcements.ts, ask.ts, ...
-  i18n/
-    id.json, en.json        - message catalogs
-    t.ts                     - Translator hook/helper
-    localeResolver.ts        - initial-locale algorithm (pure function, tested)
-    errorMessages.ts         - error code -> catalog key
-  plugins/
-    registry.ts              - plugin id -> component map
-    RosterPanel.tsx, DelayPanel.tsx, PhasesPanel.tsx  - M1 plugins
-  components/
-    ConfirmStep.tsx, ErrorState.tsx, LoadingState.tsx, LanguageSwitcher.tsx, ErrorBoundary.tsx
-  mocks/
-    browser.ts                - MSW worker setup (dynamic-imported only)
-    handlers/                 - one file per resource, two crews' in-memory state
-    fixtures/                 - seed data matching docs/api.md examples
-  lib/
-    queryStringUtils.ts        - strip-token-from-URL helper (tested as a property)
-    questionTracker.ts         - localStorage list of tracked question ids
+    subgraph Core["Core infrastructure (src/lib, src/i18n)"]
+        CR[Crew_Registry]
+        AC[API_Client]
+        TS[Token_Store]
+        LR[Locale_Resolver]
+        T["Translator t()"]
+        PR[Plugin_Registry]
+    end
+
+    B --> AC
+    C --> AC
+    AC --> CR
+    C --> TS
+    TS --> AC
+    B --> LR
+    C --> LR
+    LR --> T
+
+    subgraph Data["TanStack React Query"]
+        Q1["GET /crew"]
+        Q2["GET /events/:slug/today"]
+        Q3["GET /events/:slug/announcements"]
+        Q4["GET /series/:slug, /roster"]
+        Q5["Organizer queries + mutations"]
+    end
+
+    AC --> Q1 & Q2 & Q3 & Q4 & Q5
+
+    subgraph Mock["Mock_Layer (src/mocks, dev/demo only)"]
+        MSW[MSW worker]
+    end
+
+    AC -. "VITE_USE_MOCK=1, dynamic import()" .-> MSW
+
+    C --> PR
+    B --> PR
+    PR --> Delay[Delay_Panel]
+    PR --> Roster[Roster_Panel]
+    PR --> Phases[Phases_Panel]
 ```
 
 ### Request flow
 
-```mermaid
-flowchart LR
-  A["URL /:crew/e/:slug"] --> B["CrewRegistry: crew -> baseUrl"]
-  B --> C["APIClient bound to baseUrl"]
-  C --> D["GET /crew via React Query"]
-  D --> E{"kind, roles, plugins"}
-  E --> F["PublicEventPage sections gated by E"]
-  F --> G["Timeline / Announcements / AskBox / SeriesOccurrences"]
-  G -->|poll 30s| C
+1. The router matches `/:crew/...` and reads `crew` as a URL param.
+2. A `useCrewBaseUrl(crew)` hook looks up the base URL in the Crew_Registry's parsed map (built once at startup, memoized). If `crew` is not a key, the route renders the "crew not found" page and no further requests are made.
+3. Every data hook (`useCrewConfig`, `useToday`, `useAnnouncements`, ...) builds its React Query key from `[crew, endpoint, ...params]` — never the token, never crew-specific literals — and calls the API_Client with the resolved base URL.
+4. The API_Client adds `Accept-Language` always, and `X-Organizer-Token` only for calls flagged `organizer: true`, reading it from the Token_Store for that `crew`.
+5. Non-2xx responses are converted to a typed `ApiError` (`code`, `status`, `details`) before React Query sees them, so every `onError`/`isError` path works off the same shape.
+
+### Directory layout (extends `structure.md`'s "planned" list)
+
 ```
-
-### State management
-
-- **Server state** (anything from an HTTP call): TanStack React Query. Query keys are namespaced `[crew, resource, slug, ...params]`. Polling uses `refetchInterval`. The organizer token is never part of a query key (Requirement 9.6) — it is read from `TokenStore` inside the query function closure.
-- **Client state**: component state plus a few small contexts:
-  - `CrewConfigContext` — the parsed `GET /crew` response for the current crew, the resolved base URL, and the bound API client.
-  - `LocaleContext` — active locale and `setLocale`, seeded from `LocaleResolver`.
-  - `TokenStore` is not React state; it is a synchronous wrapper around `sessionStorage` so the API client can read it without prop drilling.
-- **Persisted client state**: `localStorage` for the saved locale choice and for the Question_Tracker's pending question ids (namespaced per event slug to avoid cross-crew leakage).
-
-### Routing
-
-React Router v7, one top-level layout route `/:crew` (`CrewShell`) that loads `GET /crew` once and renders `<Outlet/>`, with child routes `e/:slug` and `o/:slug`. `CrewShell` is what shows `ConfigErrorPage` / `CrewNotFoundPage` before any child route mounts, so every page under a crew can assume a valid `CrewConfig` is already in context.
-
-### Build-time separation of mocks
-
-`main.tsx`:
-
-```ts
-async function bootstrap() {
-  if (import.meta.env.VITE_USE_MOCK === '1') {
-    const { startMockWorker } = await import('./mocks/browser.ts')
-    await startMockWorker()
-  }
-  createRoot(document.getElementById('root')!).render(<App />)
-}
-bootstrap()
+web/src/
+  main.tsx                 Entry; conditionally imports Mock_Layer before mount
+  App.tsx                  Router + QueryClientProvider + error boundary
+  lib/
+    crewRegistry.ts         parse VITE_CREWS, resolve(name), listCrews()
+    apiClient.ts            request(), typed errors, multipart helper
+    tokenStore.ts           sessionStorage get/set/clear, scoped by crew
+    contractTypes.ts        TS types for every request/response shape used
+  i18n/
+    id.json, en.json
+    index.ts                t(), useLocale(), Locale_Resolver, Intl helpers
+  plugins/
+    registry.ts              id -> component map
+    DelayPanel.tsx, RosterPanel.tsx, PhasesPanel.tsx, HandoverPanel.tsx (M2), PromosPanel.tsx (M2), HomeworkPanel.tsx (M2, stub)
+  pages/
+    CrewPicker.tsx
+    PublicEventPage/         Timeline, AnnouncementFeed, AskBox, SeriesOccurrences, CheckinForm (M2), CalendarLink (M2)
+    OrganizerDashboard/       TokenGate, QuestionInbox, SeriesPanel, ProgramPanel
+  components/
+    ConfirmStep.tsx, ErrorState.tsx, LoadingState.tsx, LanguageSwitcher.tsx, ErrorBoundary.tsx
+  mocks/
+    browser.ts, handlers/crew.ts, handlers/series.ts, handlers/program.ts, handlers/events.ts, data/seriesCrew.ts, data/programCrew.ts
 ```
-
-`VITE_USE_MOCK` is read as `import.meta.env.VITE_USE_MOCK` (a build-time constant Vite inlines), not a value computed at runtime, so Vite's dead-code elimination drops the `mocks/` chunk from a production build where the variable is unset at build time. This is verified by a build-output check (Requirement 15.3), not a property test (see Testing Strategy).
 
 ## Components and Interfaces
 
-### Crew_Registry (`api/crewRegistry.ts`)
+### Crew_Registry (`lib/crewRegistry.ts`)
 
 ```ts
-export type CrewMap = Record<string, string> // name -> absolute http(s) base URL
+export type CrewMap = Record<string, string>
 
-export function parseCrewMap(raw: string | undefined): CrewMap | null
+export function parseCrewMap(raw: string | undefined): CrewMap
+// Throws CrewConfigError on missing/invalid JSON, non-object, or any value
+// that is not an absolute http(s) URL. App.tsx catches this once at startup
+// and renders the configuration error page instead of the router.
+
+export function resolveCrewBaseUrl(map: CrewMap, crew: string): string | null
+export function listCrewNames(map: CrewMap): string[]
 ```
 
-Parses `raw` as JSON and returns `null` (never throws) on any failure: not JSON, not an object, or any value that is not an absolute `http`/`https` URL. `App.tsx` renders `ConfigErrorPage` when this is `null`. Pure function, no I/O — the target of the round-trip property (Requirement 1.11).
+`parseCrewMap` is a pure function so it is directly testable (unit tests and the round-trip property in Requirement 1.11). `App.tsx` calls it once with `import.meta.env.VITE_CREWS` and passes the resulting `CrewMap` down through a React context (`CrewRegistryContext`), so no module-level mutable singleton is needed and tests can supply their own map.
 
-### API_Client (`api/client.ts`)
+### API_Client (`lib/apiClient.ts`)
 
 ```ts
-export type ApiError = { code: string; status: number; details?: unknown }
+export type ApiError = {
+  code: string              // 'network_error' | 'internal_error' | contract code
+  status: number | null     // null for network_error
+  details?: unknown
+}
 
-export interface ApiClientOptions {
+type RequestOptions = {
   baseUrl: string
+  path: string
+  method?: 'GET' | 'POST'
   locale: string
-  getToken?: () => string | null // present only for organizer-scoped calls
+  organizerToken?: string | null   // present => sends X-Organizer-Token
+  json?: unknown
+  form?: FormData                  // used for POST /programs
 }
 
-export function createApiClient(opts: ApiClientOptions): {
-  get<T>(path: string, query?: Record<string, string | number | undefined>): Promise<T>
-  post<T>(path: string, body: unknown): Promise<T>
-  postForm<T>(path: string, form: FormData): Promise<T>
-}
+export function apiRequest<T>(opts: RequestOptions): Promise<T>  // throws ApiError
 ```
 
-- Every call sets `Accept-Language: ${locale}`.
-- `getToken` is only wired up for organizer query/mutation hooks; a call sets `X-Organizer-Token` only when `getToken` is provided and returns non-null, so public calls structurally cannot send it (Requirement 3.9).
-- Non-2xx handling: reads `error.code` if present -> `ApiError`; otherwise `{code: 'internal_error', status}`; a network failure (fetch rejects) -> `{code: 'network_error', status: 0}`.
-- On `429` responses, copies `Retry-After` into `details.retry_after_seconds` when the body doesn't already carry it, so callers have one place to read it.
-- One client instance per crew is created inside `CrewShell` (`useMemo` keyed on base URL, locale and the token-getter's identity) and exposed through `CrewConfigContext`; nothing elsewhere constructs a client with a hardcoded URL.
+Behavior (traces to Requirement 3):
 
-### Token_Store (`api/tokenStore.ts`)
+- Builds the URL as `${baseUrl}${path}`; never reads a base URL from anywhere but the caller, so a response can never be sent to the wrong crew (3.7).
+- Sets `Content-Type: application/json` for `json` bodies; sends `form` as `multipart/form-data` with the browser-generated boundary, one `file` part per selected file in order (3.2, 13.4).
+- Always sets `Accept-Language: locale` (3.? / 2.10).
+- Sets `X-Organizer-Token` only when `organizerToken` is passed, and callers for public endpoints never pass it (3.8, 3.9).
+- On non-2xx: tries to parse `{error: {code, details}}`; throws `{code, status, details}`. If the body has no readable `error.code`, throws `{code: 'internal_error', status}` (3.3, 3.4).
+- On `fetch` rejection (offline, CORS, DNS): throws `{code: 'network_error', status: null}` (3.5).
+- Reads `Retry-After` header when status is 429 and folds it into `details.retry_after_seconds` if the body didn't already carry it (3.6).
+- Never logs the token or the body of a request/response that could contain it; callers are responsible for not passing the token into any logging call (3.10, 9.6).
+
+Each endpoint gets a thin named wrapper in `lib/contractApi.ts` (e.g. `getCrewConfig`, `getToday`, `postAsk`, `postDelayApply`) that fixes the path, method and organizer flag, so page code never builds a path string.
+
+### Token_Store (`lib/tokenStore.ts`)
 
 ```ts
-export const TokenStore = {
-  get(crew: string): string | null
-  set(crew: string, token: string): void
-  clear(crew: string): void
-}
+export function saveToken(crew: string, token: string): void   // sessionStorage['organizer_token:' + crew]
+export function getToken(crew: string): string | null
+export function clearToken(crew: string): void
 ```
 
-Backed by `sessionStorage` under key `organizer_token:${crew}`. No `localStorage` fallback (Requirement 9.6).
+Scoping the key by crew name satisfies 9.1 without ever persisting to `localStorage`. `OrganizerDashboard`'s route-level `TokenGate` component is the only place that reads the `t` query parameter; it calls `saveToken`, then `navigate(..., {replace: true})` with `t` stripped via a pure `stripTokenParam(search: string): string` helper (9.2, 9.10), then renders children. On any Organizer request failing with `organizer_token_required` or `organizer_token_invalid`, a React Query global `onError` (scoped to organizer-tagged queries/mutations) calls `clearToken` and the `TokenGate` re-renders its "invalid link" state (9.7).
 
-### Locale_Resolver (`i18n/localeResolver.ts`)
+### Locale_Resolver and Translator (`i18n/index.ts`)
 
 ```ts
-export type Locale = 'id' | 'en'
-
-export function resolveInitialLocale(input: {
+export function resolveLocale(input: {
   saved: string | null
-  defaultLocale: string | undefined
+  crewDefault: string | null
   browserLanguages: readonly string[]
-  crewLocales: readonly string[] // defaults to ['id','en'] when no CrewConfig yet
-}): Locale
+  crewLocales: readonly string[] | null   // null before Crew_Config loads
+}): 'id' | 'en'
 
-export function pickSupportedLocale(acceptLanguageLike: string): Locale
+export function useLocale(): { locale: 'id' | 'en'; setLocale: (l: string) => void }
+export function t(key: string, vars?: Record<string, string | number>): string
 ```
 
-- `resolveInitialLocale` implements the ordered fallback of Requirement 2.3/2.4 as a pure function over plain inputs (no `navigator`/`localStorage` reads inside it), making it directly unit- and property-testable.
-- `pickSupportedLocale` is the general "parse any Accept-Language-shaped string into `id` or `en`, never throw" function behind the totality property (Requirement 2.13, 22.6).
-
-### Translator (`i18n/t.ts`)
-
-```ts
-export function useT(): (key: string, vars?: Record<string, string | number>) => string
-```
-
-- Looks up `key` in the active-locale catalog; on miss, falls back to the `id` catalog and `console.warn`s only when `import.meta.env.DEV` (Requirement 2.11).
-- Interpolates `vars` with `{varName}` substitution as plain text, used for the `details`-derived values in Requirement 21.5.
-- `data` values (titles, agenda items, quotes, organizer answers) are never passed through `t()`; components render them directly as plain text (Requirement 2.12).
+`resolveLocale` is pure and total: it always returns `'id'` or `'en'`, never throws, and implements the fallback chain of Requirement 2.3/2.4 (saved → `default_locale` → first supported browser language → `id`), skipping any candidate not in `crewLocales` (when known) or not itself `id`/`en`. This directly backs Requirement 2.13's property. `useLocale` persists changes to `localStorage`, sets `document.documentElement.lang`, and does not reload the page. `t()` looks up the active catalog; on a missing key it falls back to the `id` catalog and (in `import.meta.env.DEV`) logs a warning — never throws, and never translates a `data` value, because callers only ever pass catalog keys, not data strings, into `t()`.
 
 ### Plugin_Registry (`plugins/registry.ts`)
 
 ```ts
-export interface PluginProps { config: Record<string, unknown> }
-export type PluginComponent = React.ComponentType<PluginProps>
-
+export type PluginComponent = React.ComponentType<{ config: Record<string, unknown> }>
 export const pluginRegistry: Record<string, PluginComponent> = {
   roster: RosterPanel,
   molor: DelayPanel,
   phases: PhasesPanel,
-  // handover, homework added in M2 once docs/api.md defines their endpoints
+  // handover, promos, homework added as their requirements are built
 }
 
 export function renderPlugins(
-  plugins: ReadonlyArray<{ id: string; config: Record<string, unknown> }>,
-): React.ReactNode
+  plugins: { id: string; config: Record<string, unknown> }[]
+): React.ReactNode[]
 ```
 
-`renderPlugins` maps over `plugins` in array order, looks up each `id`, skips unknown ids (and `console.warn`s in dev), and wraps each rendered plugin in `ErrorBoundary` (Requirement 14.14) so one plugin crashing does not blank the page.
-
-**Design decision on `molor`/`timekeeper` overlap**: Requirement 10.1 shows `DelayPanel` whenever role `timekeeper` is enabled; Requirement 10.2 additionally positions it at the `molor` plugin's slot when that plugin is listed. `OrganizerDashboard` renders `DelayPanel` through `renderPlugins` only (i.e., only at the `molor` slot) when `molor` is present in `plugins`, and renders it at a fixed default position (directly under the organizer's timeline) when `timekeeper` is enabled but `molor` is absent from `plugins`. This avoids double-rendering while satisfying both ACs. Flagged for confirmation before task breakdown.
-
-### Question_Tracker (`lib/questionTracker.ts` + `api/queries/questions.ts`)
-
-```ts
-export const QuestionTracker = {
-  load(eventSlug: string): string[]           // question ids
-  save(eventSlug: string, ids: string[]): void
-  add(eventSlug: string, id: string): void
-  remove(eventSlug: string, id: string): void
-}
-```
-
-Backed by `localStorage` key `tracked_questions:${eventSlug}`, a JSON array of ids — the pair the round-trip property targets (Requirement 7.15). A hook `useTrackedQuestions(eventSlug)` wraps this with one `useQuery` per id (`refetchInterval: 30_000`, `enabled` false once answered or 404'd), removing ids from storage on `not_found`.
+`renderPlugins` iterates `plugins` in order, looks up each `id`, skips (and `console.warn`s in dev) unknown ids, and wraps each rendered plugin in a local `ErrorBoundary` so one plugin's crash cannot take down the dashboard (14.1–14.3, 14.14).
 
 ### Confirm_Step (`components/ConfirmStep.tsx`)
 
 ```ts
-export interface ConfirmStepProps {
+type ConfirmStepProps = {
   titleKey: string
-  bodyKey: string
-  bodyVars?: Record<string, string | number>
+  children: React.ReactNode       // the summary of what will happen
   onConfirm: () => void
   onCancel: () => void
-  children?: React.ReactNode // plan details, draft summary, etc.
+  confirmLabelKey?: string
 }
 ```
 
-Renders two buttons, `yes` and `cancel`, as plain `<button>` elements sharing one CSS class so neither can be styled more prominent than the other (Requirement 21.7). Every mutation hook that performs a schedule/broadcast action (`useCreateSeries`, `useApplyDelay`, `useConfirmProgram`, `useSaveRoster`, `useSwapRoster`, answering with `add_to_faq: true`, `useApprovePromo`) exposes a `send()` function that is only invoked from `ConfirmStep`'s `onConfirm`, never from the triggering form's submit handler — this is exactly what the Requirement 22.11 tests assert per action.
+Every mutation that schedules or broadcasts (series create/confirm, exception confirm, delay apply, program confirm, roster save/swap, FAQ add, promo approve) is wired as: build request body with `confirm: false` or as a preview call → store the preview result in local component state → render `ConfirmStep` → only on `onConfirm` does the component call the "confirm: true" / apply / approve mutation. No panel holds a code path that calls the confirming mutation directly from form submission. Cancel and Confirm render as same-sized, equally prominent buttons (21.7).
 
-### Error mapping (`i18n/errorMessages.ts`)
+### Page-level composition
 
-```ts
-export function errorMessageKey(code: string): string // 'error.<code>' or 'error.unknown'
-```
+- **CrewPicker**: reads the Crew_Registry context, renders one link per crew name to `/:crew`.
+- **Public_Event_Page**: resolves `kind` from `GET /crew`, then mounts `Timeline_View` and `Announcement_Feed` and `Ask_Box` unconditionally (all crews have `kind`), `SeriesOccurrences` only when `kind === 'series'`, and plugin slots (`homework`, M2) from `renderPlugins`.
+- **Organizer_Dashboard**: wrapped in `TokenGate`; then mounts `Delay_Panel` when role `timekeeper`, `Question_Inbox` when role `concierge`, `Series_Panel`/`Program_Panel` by `kind`, and the plugin slots.
 
-A static lookup covering every code in Requirement 21.1-21.2. Both catalogs must define all of them; the completeness test (Requirement 22.4) reads the code list out of `docs/api.md`'s error table at test time instead of duplicating it by hand, so the Contract stays the single source of truth.
-
-### Mock_Layer (`mocks/`)
-
-- One MSW handler module per resource area (`crew.ts`, `series.ts`, `programs.ts`, `today.ts`, `announcements.ts`, `concierge.ts`, `questions.ts`, `roster.ts`, `delay.ts`, …), matched by full base URL so two crews — one `series`, one `program` — are served from one worker (Requirement 4.3).
-- In-memory state modules under `mocks/state/` hold mutable fixtures seeded from `mocks/fixtures/`, transcribed from `docs/api.md`'s own examples (`kelas-web-dasar`, `pemira-2026`). Fixtures are typed with the same `Series`/`Program` types the app uses, so a Contract type change that fixtures no longer satisfy fails `tsc -b` instead of drifting silently.
-- `requireOrganizerToken(handler)` wraps Organizer handlers: missing header -> `401 organizer_token_required`; header present but not the fixed demo token -> `403 organizer_token_invalid` (Requirement 4.8/4.9).
+Each data-driven section follows the same shape: a React Query hook, a loading skeleton, an `ErrorState` with retry on `isError`, and the happy-path render — satisfying 21.9 uniformly instead of per-component.
 
 ## Data Models
 
-TypeScript types live in `src/api/types.ts`, mirroring `docs/api.md` field-for-field (names, optionality, nullability). The implementation task transcribes every shape in the Contract; representative excerpts:
+TypeScript types mirror `docs/api.md` exactly; the ones below are the shapes most components depend on (abbreviated — full field lists match the Contract).
 
 ```ts
-export type Locale = 'id' | 'en'
-
-export interface CrewConfig {
+// contractTypes.ts
+export type CrewConfig = {
   name: string
   displayName: string
   kind: 'series' | 'program'
-  default_locale: Locale
-  locales: Locale[]
-  roles: Array<'herald' | 'timekeeper' | 'concierge' | 'promoter' | 'archivist' | 'roster'>
-  plugins: Array<{ id: string; config: Record<string, unknown> }>
+  default_locale: 'id' | 'en'
+  locales: ('id' | 'en')[]
+  roles: string[]
+  plugins: { id: string; config: Record<string, unknown> }[]
 }
 
-export interface SessionState {
-  id: string
-  title: string
-  start: string // ISO datetime with offset
-  end: string
-  location: string
-  state: 'done' | 'live' | 'upcoming'
-}
-
-export interface TodayResponse {
-  slug: string
-  kind: 'series' | 'program'
-  title: string
-  timezone: string
-  date: string // YYYY-MM-DD
-  now: string
-  status: 'none' | 'upcoming' | 'live' | 'ended'
-  sessions: SessionState[]
+export type SessionState = 'done' | 'live' | 'upcoming'
+export type TodaySession = { id: string; title: string; start: string; end: string; location: string; state: SessionState }
+export type TodayResponse = {
+  slug: string; kind: 'series' | 'program'; title: string; timezone: string
+  date: string; now: string; status: 'none' | 'upcoming' | 'live' | 'ended'
+  sessions: TodaySession[]
   delay: { minutes: number; plan: 'shift' | 'compress'; applied_at: string } | null
   next_date: string | null
 }
 
-export interface Announcement {
-  id: string
-  kind: 'reminder' | 'notice'
-  template: string
-  text: string
-  locale: Locale
-  sent_at: string
-}
+export type Announcement = { id: string; kind: 'reminder' | 'notice'; template: string; text: string; locale: 'id' | 'en'; sent_at: string }
 
 export type AskResponse =
-  | { answer: string; source: { kind: 'document'; document: string; section: string; quote: string }; locale: Locale }
-  | { answer: string; source: { kind: 'faq'; faq_id: string }; locale: Locale }
+  | { answer: string; source: { kind: 'document'; document: string; section: string; quote: string }; locale: 'id' | 'en' }
+  | { answer: string; source: { kind: 'faq'; faq_id: string }; locale: 'id' | 'en' }
   | { forwarded: true; question_id: string }
   | { refused: 'opinion_refused' | 'out_of_scope' }
 
-export interface DelayPlan {
-  sessions: Array<{ id: string; start: string; end: string }>
-  ends_at: string
-  overrun_minutes: number
+export type ForwardedQuestion = { id: string; status: 'pending' | 'answered'; answer: string | null }
+
+export type DelayPreview = {
+  minutes: number; expires_at: string
+  remaining: { id: string; title: string; start: string; end: string; min_minutes: number }[]
+  shift: { sessions: { id: string; start: string; end: string }[]; ends_at: string; overrun_minutes: number }
+  compress: { sessions: { id: string; start: string; end: string }[]; ends_at: string; overrun_minutes: number }
 }
 
-export interface DelayPreview {
-  minutes: number
-  expires_at: string
-  remaining: Array<{ id: string; title: string; start: string; end: string; min_minutes: number }>
-  shift: DelayPlan
-  compress: DelayPlan
+export type SeriesOccurrence = { date: string; start: string; end: string; moved_from: string | null }
+export type SeriesResource = {
+  slug: string; title: string; timezone: string; location: string
+  recurrence: Recurrence; start_time: string; agenda: AgendaItem[]
+  exceptions: { date: string; action: 'skip' | 'move'; to: string | null }[]
+  occurrences: SeriesOccurrence[]; occurrence_count: number
 }
 
-export interface Occurrence {
-  date: string
-  start: string
-  end: string
-  moved_from: string | null
+export type RosterMember = { id: string; name: string; unavailable: string[] }
+export type RosterAssignment = { date: string; member_id: string | null; swapped: boolean }
+export type RosterResponse = { role: string; members: RosterMember[]; assignments: RosterAssignment[]; counts: Record<string, number>; balanced: boolean }
+
+export type ProgramPhase = { id: string; title: string; start_date: string; end_date: string; sessions: ProgramSession[] }
+export type ProgramSession = { id: string; title: string; start: string; end: string; min_minutes: number; location: string }
+export type ProgramDraft = {
+  slug: string; title: string; timezone: string; status: 'draft' | 'confirmed'; revision: number
+  phases: ProgramPhase[]; warnings: { code: string; path: string }[]
 }
 
-export interface AgendaItem { title: string; minutes: number; min_minutes: number }
-export interface Recurrence {
-  freq: 'daily' | 'weekly' | 'monthly'
-  interval: number
-  weekdays: Array<'mon'|'tue'|'wed'|'thu'|'fri'|'sat'|'sun'> | null
-  start_date: string
-  until: string | null
-  count: number | null
-}
-
-export interface Series {
-  slug: string
-  title: string
-  timezone: string
-  location: string
-  recurrence: Recurrence
-  start_time: string
-  agenda: AgendaItem[]
-  exceptions: Array<{ date: string; action: 'skip' | 'move'; to: string | null }>
-  occurrences: Occurrence[]
-  occurrence_count: number
-}
-
-export interface Session {
-  id: string; title: string; start: string; end: string; min_minutes: number; location: string
-}
-export interface Phase {
-  id: string; title: string; start_date: string; end_date: string; sessions: Session[]
-}
-export interface ProgramWarning { code: string; path: string }
-export interface Program {
-  slug: string; title: string; timezone: string; status: 'draft' | 'confirmed'
-  revision: number; phases: Phase[]; warnings: ProgramWarning[]
-}
-
-export interface RosterMember { id: string; name: string; unavailable: string[] }
-export interface RosterAssignment { date: string; member_id: string | null; swapped: boolean }
-export interface Roster {
-  role: string
-  members: RosterMember[]
-  assignments: RosterAssignment[]
-  counts: Record<string, number>
-  balanced: boolean
-}
-
-export interface ForwardedQuestion {
-  id: string; q: string; status: 'pending' | 'answered'; answer: string | null
-  locale: Locale; asked_at: string; answered_at: string | null; faq_id: string | null
-}
-
-export interface Promo {
-  id: string; event_slug: string; target_date: string
-  status: 'rendering' | 'ready' | 'published' | 'rejected' | 'failed'
-  locale: Locale; script: string; caption: string; media_url: string | null
-  created_at: string; decided_at: string | null; reject_reason: string | null
-}
-
-export interface ApiErrorBody { error: { code: string; details?: unknown } }
+export type ErrorBody = { error: { code: string; details?: Record<string, unknown> } }
 ```
 
-All request bodies (`POST /series`, `/series/{slug}/exceptions`, `/events/{slug}/delay`, `/events/{slug}/delay/apply`, `/programs/{slug}/draft`, `/programs/{slug}/confirm`, `/series/{slug}/roster`, `/series/{slug}/roster/swap`, `/questions/{id}/answer`, `/promos/{id}/approve`, `/promos/{id}/reject`, `/events/{slug}/ask`) get matching request types in the same file, named `*Request`.
+### Client-only local state (not in the Contract)
 
-### Client-local models (not part of the Contract)
+| Store | Shape | Scope | Rule it satisfies |
+|---|---|---|---|
+| `sessionStorage['organizer_token:<crew>']` | `string` | crew | 9.1, 9.9 |
+| `localStorage['locale']` | `'id' \| 'en'` | app | 2.6 |
+| `localStorage['questions:<crew>:<eventSlug>']` | `string[]` (question ids) | event | 7.5, 7.8, 7.15 |
+| `localStorage['attendee_id:<crew>:<eventSlug>']` | `string` | event | 16.4, 16.5 (M2) |
+| `localStorage['notified_announcements:<crew>:<eventSlug>']` | capped `string[]` of seen `id`s, only to distinguish "already shown on first load" from "new" | event | 6.6, 6.7, 6.9 |
 
-```ts
-export interface TrackedQuestionEntry { id: string; eventSlug: string } // used only inside lib/questionTracker.ts docs; storage is string[] per event
-export type SavedLocale = Locale // localStorage value under key 'locale'
-```
+The Question_Tracker and Announcement_Feed de-duplication stores are the client-side half of the round-trip and invariant properties below.
+
 
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
-The following consolidations were made before finalizing this list: the token-handling check (originally two separate checks for "organizer calls get the header" and "public calls never get it") was combined into one property over a boolean partition of request kinds (see Property 7 below). The URL query-string stripping check and the "other params unchanged" check were combined into one property, since removing `t` and preserving the rest are the same transform (see Property 11 below). The plugin-skipping check was written to subsume a separate "known ids still render" check, since both are facts about the same selection function (see Property 13 below).
+PBT applies to this feature: the Crew_Registry parser, Locale_Resolver, Token_Store/URL helpers, API_Client error mapping, the `localStorage` round-trips, announcement de-duplication, plugin-registry skipping, and several client-side form-validation rules are pure or near-pure functions over wide input spaces (arbitrary strings, JSON values, lists, and timestamps). UI copy, layout, accessibility and deployment configuration are not amenable to PBT and are covered by example/integration tests instead (see Testing Strategy).
 
-### Property 1: Crew map JSON round-trip
+The property reflection below removes redundancy before the final list: the many per-panel "don't call the mutating endpoint before the Confirm_Step yes" criteria (10.11, 11.6, 12.6–12.8/12.13, 13.20, 14.7/14.8, 19.5/19.6/19.9) are one general Confirm_Step-gating property (Property 12), instantiated per panel as example tests rather than restated as separate properties. The per-panel "render every field of payload X verbatim" criteria (10.5, 12.5, 13.6/13.7) are also a shared pattern but are kept as separate properties because they validate different payload shapes and different field sets. The plain-text/no-injection criteria scattered across 6.3, 7.3/7.4/7.12, 11.3, 13.11 and 21.4/21.5/21.8 are consolidated into one property (Property 17) applied across every plain-text rendering surface. The roster/program multi-field boundary-validation criteria (12.3, 12.11, 13.2/13.3, 14.5/14.6) remain separate properties because each validates a distinct set of fields and rules.
 
-*For any* object whose keys are non-empty strings and whose values are absolute `http://` or `https://` URLs, serializing it to JSON and parsing it with `parseCrewMap` produces a map deeply equal to the original.
+### Property 1: Crew map round-trip
 
-**Validates: Requirements 1.11**
+For any object whose keys are non-empty strings and whose values are absolute `http` or `https` URLs, serializing it to JSON and parsing it back with the Crew_Registry produces a map equal to the original.
 
-### Property 2: Locale fallback picks the first supported source
+**Validates: Requirements 1.1, 1.11**
 
-*For any* combination of a saved locale (`id`, `en`, an unsupported string, or absent), a crew `default_locale` (`id`, `en`, or absent), a list of browser language tags, and a non-empty `crewLocales` subset of `{id, en}`, `resolveInitialLocale` returns the first of (saved, default_locale, first supported browser language, `'id'`) that is a member of `crewLocales`, skipping any source that is absent or not a member.
+### Property 2: Malformed crew configuration is always rejected
 
-**Validates: Requirements 2.3, 2.4**
+For any string that is missing, is not valid JSON, parses to a non-object (array, number, string, `null`), or parses to an object containing at least one value that is not an absolute `http`/`https` URL, parsing it with the Crew_Registry throws a configuration error and never returns a map.
 
-### Property 3: Locale parsing is total
+**Validates: Requirements 1.2**
 
-*For any* string, including malformed, empty, or non-Accept-Language-shaped input, `pickSupportedLocale` returns `'id'` or `'en'` and never throws.
+### Property 3: Crew base URL resolution is exact
 
-**Validates: Requirements 2.13, 22.6**
+For any crew map and any key present in it, resolving that key returns exactly the value stored at that key. For any crew map and any name not present in it, resolving that name returns `null`.
 
-### Property 4: Non-2xx responses always map to a typed error with a defined code
+**Validates: Requirements 1.4, 1.5**
 
-*For any* HTTP response status outside 200-299 and any JSON body (including a body with a valid `error.code`, a body with a missing/malformed `error.code`, or an unparseable body), the API_Client's error mapping returns an `ApiError` whose `code` is the body's `error.code` when it is a non-empty string, or `'internal_error'` otherwise, and whose `status` equals the response status.
+### Property 4: Locale resolution is total and follows the fallback order
 
-**Validates: Requirements 3.3, 3.4**
+For any combination of a saved-choice value, a crew `default_locale` value, a list of browser language tags, and a crew `locales` list (each arbitrary, including `null`/empty/unsupported/malformed values), `resolveLocale` always returns `'id'` or `'en'`, never throws, and returns the first of (saved choice, `default_locale`, first supported browser language, `'id'`) that is itself `'id'` or `'en'` and, when the crew's `locales` is known, is a member of it.
 
-### Property 5: Rate-limit details always expose `retry_after_seconds`
+**Validates: Requirements 2.3, 2.4, 2.13**
 
-*For any* `429` response that carries a `Retry-After` header, with or without a `details.retry_after_seconds` field already in the body, the mapped error's `details.retry_after_seconds` equals the header's value when the body omits it, and equals the body's value when present.
+### Property 5: Language switcher options match the crew's locales
 
-**Validates: Requirements 3.6**
+For any crew `locales` list that is a non-empty subset of `['id', 'en']`, the Language_Switcher offers exactly those locales, in the order given, and no others.
 
-### Property 6: Network failures always map to `network_error`
+**Validates: Requirements 2.7**
 
-*For any* fetch rejection (simulated timeout, DNS failure, or abort), the API_Client throws a typed error with code `'network_error'` and status `0`.
+### Property 6: Missing translation keys fall back to the `id` catalog
 
-**Validates: Requirements 3.5**
+For any message key that exists in the `id` catalog, if the active locale's catalog lacks that key, `t()` returns the `id` catalog's value for that key.
 
-### Property 7: Organizer token is sent if and only if the call is organizer-scoped and a token exists
+**Validates: Requirements 2.11**
 
-*For any* request configuration (`getToken` present and returning a non-null string, `getToken` present and returning `null`, or `getToken` absent) and any request path/body, the outgoing request carries `X-Organizer-Token` if and only if `getToken` is present and returns a non-null string, and the header's value equals that string.
+### Property 7: API error responses map faithfully to typed errors
 
-**Validates: Requirements 3.8, 3.9**
+For any non-2xx HTTP status and any JSON body of the shape `{error: {code, details?}}` with an arbitrary `code` string and arbitrary `details` value, `apiRequest` throws an `ApiError` whose `code`, `status` and `details` equal the response's code, status and details. For any non-2xx response whose body is not valid JSON, is valid JSON but lacks a string `error.code`, or has no body, `apiRequest` throws an `ApiError` with `code: 'internal_error'` and the response's status. For any rejection thrown by the underlying `fetch` call (any reason), `apiRequest` throws an `ApiError` with `code: 'network_error'` and `status: null`.
 
-### Property 8: Announcement feed shows each id at most once
+**Validates: Requirements 3.3, 3.4, 3.5**
 
-*For any* sequence of announcement list batches returned by successive polls (batches may repeat ids already seen, overlap partially, or be empty), the set of announcement ids ever rendered has no id appearing more than once in the rendered list, regardless of how many times that id appeared across the polled batches.
+### Property 8: Organizer token header presence matches the organizer flag
 
-**Validates: Requirements 6.9**
+For any request configuration and any non-empty token string, the outgoing request carries an `X-Organizer-Token` header equal to that token if and only if the request is marked as an Organizer request; a Public request never carries the header, regardless of whether a token is available.
 
-### Property 9: Tracked question id storage round-trips
+**Validates: Requirements 3.8, 3.9, 9.5**
 
-*For any* array of string ids (including empty, duplicate-containing, or ids with unusual characters), saving it for an event slug with `QuestionTracker.save` and then loading it with `QuestionTracker.load` returns an array deeply equal to the original.
+### Property 9: Organizer token is saved and scoped per crew
 
-**Validates: Requirements 7.15**
+For any crew name and any non-empty token string, after opening that crew's organizer route with `t` set to that token, `Token_Store.getToken(crew)` returns exactly that token, and `Token_Store.getToken` for any other crew name is unaffected.
 
-### Property 10: Ask response classification is total and exclusive
+**Validates: Requirements 9.1**
 
-*For any* JSON value (well-formed matches of the three Contract shapes, partially-matching objects, or arbitrary unrelated JSON), the Ask_Box response classifier returns exactly one of `document-answer`, `faq-answer`, `forwarded`, `refused`, or `unknown`, never throws, and returns `unknown` for any value that does not exactly match one of the three Contract shapes.
+### Property 10: Organizer gate branches correctly on saved-token presence
+
+For any crew/slug pair and any prior Token_Store state, opening the organizer route without a `t` query parameter renders the Organizer_Dashboard using the saved token when `Token_Store.getToken(crew)` is non-null, and renders the "organizer link needed" screen when it is `null`.
+
+**Validates: Requirements 9.3, 9.4**
+
+### Property 11: Stripping `t` from a query string preserves every other parameter
+
+For any query string containing an arbitrary set of parameters (including zero or more occurrences of `t` and arbitrary other keys/values), `stripTokenParam` returns a query string with no `t` parameter and with every other parameter's key and value unchanged and in the same relative order.
+
+**Validates: Requirements 9.2, 9.10**
+
+### Property 12: A scheduling or broadcasting mutation is never sent before an explicit Confirm_Step yes
+
+For each of the mutating actions governed by a Confirm_Step (series create, series exception, delay apply, program confirm, roster save, roster swap, FAQ add, promo approve), and for any sequence of user interactions with that action's panel that does not include tapping "yes" on its Confirm_Step, the corresponding network mutation is never sent. For any sequence that does include tapping "yes" exactly once, the mutation is sent exactly once, with the request body built from the data shown in that Confirm_Step.
+
+**Validates: Requirements 10.11, 11.6, 12.6, 13.20, 14.7, 14.8, 19.5, 19.6, 19.9, 21.6**
+
+### Property 13: Confirm is only sent for the most recently previewed values
+
+For any sequence of form-value edits and preview submissions on the Series_Panel's series form or exception form, sending the confirming request (`confirm: true`) is only possible when the current form values are deep-equal to the values of the most recent successful preview; editing the form after a preview disables confirming until a new preview of the new values succeeds.
+
+**Validates: Requirements 12.7, 12.8, 12.13**
+
+### Property 14: Field-level validation errors map to the correct form field and message
+
+For any `validation_failed` error body whose `details.fields` is an arbitrary list of `{path, code}` entries (including unknown paths and unknown codes), the Series_Panel shows, for each entry whose `path` matches a known form field, the translated message for that entry's `code` (or the generic message for an unrecognized `code`) at that field, and shows no error indicator on any field not mentioned in `details.fields`.
+
+**Validates: Requirements 12.9**
+
+### Property 15: Preview and draft payloads render every listed field verbatim
+
+For any `DelayPreview` payload with an arbitrary non-empty `remaining`/`shift`/`compress` structure, the Delay_Panel renders, for every session in `remaining`, `shift.sessions` and `compress.sessions`, its `id`, `start` and `end`, plus `shift.ends_at`, `shift.overrun_minutes`, `compress.ends_at` and `compress.overrun_minutes`. For any series preview/confirm response with an arbitrary `occurrences`/`reminders` list, the Series_Panel renders every occurrence's `date`/`start`/`end` and every shown reminder's `send_at`/`text`, plus the `occurrence_count` and `reminder_count` totals, and shows the "nothing is scheduled yet" notice whenever the response is a preview. For any `ProgramDraft` payload with an arbitrary `phases`/`sessions` structure, the Program_Panel renders every phase's `start_date`/`end_date` and every session's `start`/`end`/`min_minutes`/`location`.
+
+**Validates: Requirements 10.5, 12.5, 13.6**
+
+### Property 16: Warning codes map to the correct description, with a generic fallback for unknown codes
+
+For any list of draft `warnings` with arbitrary `code` and `path` values, each entry whose `code` is one of `min_minutes_defaulted`, `timezone_defaulted`, `date_inferred`, `low_confidence` or `source_conflict` is shown with that code's specific translated description, every other `code` is shown with the generic description, and any entry whose `path` resolves to a phase or session in the draft highlights that element.
+
+**Validates: Requirements 13.7, 13.8**
+
+### Property 17: Untrusted text is always rendered as literal text
+
+For any string containing HTML tags, script-like content, or markup-special characters, every surface in the app that displays attendee-submitted text (question text, check-in names), organizer-entered text (answers, corrections, exception reasons), quoted source fields (`document`, `section`, `quote`), `error.details` interpolation values, and announcement/reminder text renders that string as literal text: the rendered DOM contains no element created from the string's tags, and `dangerouslySetInnerHTML` is never used for it. (The Markdown-based handover renderer of Requirement 18 is the sole exception and is covered by Property 24.)
+
+**Validates: Requirements 6.3, 7.12, 7.13, 11.3, 13.11, 21.4, 21.5, 21.8**
+
+### Property 18: Unanswered-question and announcement ids are never shown or notified twice
+
+For any sequence of `GET /events/{slug}/announcements` responses, each announcement `id` is rendered in the Announcement_Feed at most once across the whole sequence, and a browser Notification fires for an `id` at most once, never for an `id` present in the first successful response, and the `since` parameter sent on each poll after the first equals the maximum `sent_at` among all announcements shown so far.
+
+**Validates: Requirements 6.1, 6.2, 6.6, 6.7, 6.9**
+
+### Property 19: Ask box submit gating matches the question-length rule
+
+For any string, the Ask_Box's submit control is enabled if and only if the string's length is between 1 and 500 characters inclusive.
+
+**Validates: Requirements 7.1**
+
+### Property 20: Ask responses are classified into exactly one recognized shape
+
+For any arbitrary JSON value returned by `POST /events/{slug}/ask`, the response classifier recognizes it as exactly one of: a document-sourced answer, an FAQ-sourced answer, a forwarded response, or a refusal, when the value matches that shape exactly as defined by the Contract, and classifies every other value (malformed, missing fields, extra fields, wrong types) as "unrecognized", in which case the Ask_Box shows the generic error and no specific-shape UI.
 
 **Validates: Requirements 7.14**
 
-### Property 11: Stripping the token query parameter preserves every other parameter
+### Property 21: Forwarded and tracked question ids round-trip through storage
 
-*For any* query string (including repeated keys, empty values, percent-encoded characters, and keys that collide with `t` only as a substring, e.g. `token`) and any value assigned to `t`, removing the `t` parameter produces a query string that contains no `t` parameter and whose remaining key/value pairs, in order, are exactly the input's pairs with every `t` pair removed.
+For any forwarded response's `question_id` and event slug, after the Ask_Box handles that response, the Question_Tracker's stored list for that event contains that id. For any list of question ids, saving it to `localStorage` and then loading it returns an equal list. For any saved id whose `GET /questions/{id}` returns `not_found`, that id is removed from the stored list afterward and every other saved id remains. For any set of saved pending ids, reopening the Public_Event_Page resumes polling every id whose last known status was `pending`, and polling for an id stops exactly when its status becomes `answered`.
 
-**Validates: Requirements 9.10**
+**Validates: Requirements 7.5, 7.6, 7.7, 7.8, 7.9, 7.15**
 
-### Property 12: Delay minutes validator accepts exactly the integers 1 to 240
+### Property 22: Rate-limited submit disables for exactly the given duration
 
-*For any* number (integer, float, negative, zero, `NaN`, or a value far outside the range), the Delay_Panel minutes validator accepts it if and only if it is an integer and `1 <= n <= 240`.
+For any positive integer `retry_after_seconds` returned with a `rate_limited` error, the Ask_Box's submit control becomes disabled immediately and becomes enabled again after exactly that many seconds elapse, and not before.
 
-**Validates: Requirements 10.3**
+**Validates: Requirements 7.11**
 
-### Property 13: Plugin registry renders exactly the known ids, in order, and skips the rest
+### Property 23: Occurrence and roster rendering reflect the data exactly
 
-*For any* list of plugin entries with arbitrary ids (some registered, some not, possibly repeated), `renderPlugins` selects, in the same relative order as the input, exactly the sublist of entries whose id is a key of `pluginRegistry`, and no other entry contributes a rendered component.
+For any list of series occurrences with arbitrary `moved_from` values, an occurrence is marked as moved with its original date shown if and only if `moved_from` is not `null`. For any list of exceptions with arbitrary `action` values, every `skip` exception's date is rendered as a skipped row and never as a normal occurrence row. For any roster response with arbitrary `members`/`assignments`, each occurrence's "on duty" row shows the name of the member whose `id` equals that assignment's `member_id` when it is not `null`, and shows the "no one available" label when it is `null`.
 
-**Validates: Requirements 14.3**
+**Validates: Requirements 8.2, 8.3, 8.4, 8.5**
 
-### Property 14: Series form validation matches the Contract's rules
+### Property 24: Program-kind pages never call series endpoints
 
-*For any* generated series form (recurrence fields, `weekdays`, `count`, and `agenda` array of `{minutes, min_minutes}` pairs), the Series_Panel validator accepts the form if and only if: `weekdays` is non-empty and only present when `freq` is `weekly`; exactly one of `until`/`count` is set; `count`, when set, is an integer from 1 to 520; every agenda item has `min_minutes <= minutes`; and the sum of `agenda[].minutes` is between 1 and 1440 inclusive.
+For any Crew_Config with `kind: 'program'` and arbitrary other field values, the Public_Event_Page's request log, over its full lifecycle, never contains a request to a `/series` path.
 
-**Validates: Requirements 12.3**
+**Validates: Requirements 8.6**
 
-### Property 15: Program upload selection validator matches the Contract's file limits
+### Property 25: Plugin rendering is ordered, skips unknown ids, and isolates failures
 
-*For any* generated list of candidate files, each described by `(mimeType, sizeBytes)`, the Program_Panel selection validator accepts the list if and only if it has 1 to 5 entries, every `mimeType` is one of the five accepted types, every `sizeBytes` is at most 10 MB, and the sum of all `sizeBytes` is at most 25 MB.
+For any `plugins` array containing an arbitrary ordering and mixture of ids known to the Plugin_Registry and ids unknown to it, `renderPlugins` renders every known id's component, in the array's order, passes each one's `config` object through unchanged (deep-equal, not mutated), and silently skips every unknown id without throwing. For any such array where an arbitrary subset of the known components throw during render, each throwing component's failure is contained by its own error boundary and every other plugin, known or thrown-from, still renders its fallback or content respectively.
+
+**Validates: Requirements 14.1, 14.2, 14.3, 14.4, 14.14**
+
+### Property 26: Roster and series form validation accepts only in-bounds values
+
+For any generated series form (recurrence `interval`, `weekdays` presence/absence by `freq`, `count` or `until`, agenda minutes and `min_minutes`), client-side validation accepts the form if and only if the slug matches the slug format, `interval` is at least 1, `weekdays` is present only for `freq: 'weekly'` and non-empty when present, exactly one of `until`/`count` is set, `count` (when set) is between 1 and 520, every agenda item's `min_minutes` is at most its `minutes`, and the sum of `minutes` is between 1 and 1440. For any generated exception form, validation accepts it if and only if `action: 'skip'` has no `to` and `action: 'move'` has a valid `to`. For any generated roster form, validation accepts it if and only if every member `id` matches the slug format and is unique, every member `name` is 1 to 80 characters, the member count is 1 to 100, and every member's `unavailable` list has at most 366 unique dates.
+
+**Validates: Requirements 12.3, 12.11, 14.5, 14.6**
+
+### Property 27: Program upload file selection validation matches the Contract's limits
+
+For any generated file selection (arbitrary count, MIME types and sizes), the Program_Panel's picker accepts the selection, before sending any request, if and only if the count is between 1 and 5, every file's type is one of the accepted types, every file is at most 10 MB, and the total size is at most 25 MB.
 
 **Validates: Requirements 13.2, 13.3**
 
-### Property 16: Unknown error codes always render the generic fallback text
+### Property 28: Uploaded files become multipart parts in the same order
 
-*For any* string that is not one of the Contract's known error, refusal or client codes, `errorMessageKey` resolves to the generic unknown-error catalog key, and the catalog's text for that key is never equal to the raw input string.
+For any ordered list of 1 to 5 files, the `FormData` built for `POST /programs` contains exactly one `file` part per selected file, in the same order the files were selected.
+
+**Validates: Requirements 13.4**
+
+### Property 29: Confirm always sends the revision currently on screen
+
+For any sequence of draft responses shown to the organizer (each with its own `revision`), tapping "yes" on the Program_Panel's Confirm_Step always sends `POST /programs/{slug}/confirm` with the `revision` equal to the one displayed at the moment of that tap, even when a newer draft arrived in the background after the Confirm_Step opened.
+
+**Validates: Requirements 13.13**
+
+### Property 30: Upload and part-index errors name the correct file, and parse errors leave local state untouched
+
+For any selected file list and any `part_index` value returned with `file_type_unsupported` or `file_too_large`, when `part_index` is present and within range, the shown message names exactly the file at that index in the originally selected list. For any current draft and any entered correction text, after a `parse_failed` or `agent_unavailable` response, the displayed draft and the text in the correction field are unchanged from their values immediately before the failed request.
+
+**Validates: Requirements 13.16, 13.17**
+
+### Property 31: Member-unavailable errors name the correct member
+
+For any roster whose `members` list contains a member with a given `id` and `name`, a `member_unavailable` error whose `details.member_id` equals that `id` is shown with that exact `name` and the error's `details.date`.
+
+**Validates: Requirements 14.10**
+
+### Property 32: Phase timeline is ordered and marks exactly the current phase
+
+For any list of program phases with arbitrary `start_date`/`end_date` values and any "now" instant, the Phases_Panel renders the phases ordered by `start_date`, and marks as current exactly the phase (if any) whose date range contains "now".
+
+**Validates: Requirements 14.12**
+
+### Property 33: Unknown error codes never surface as the only visible text
+
+For any error code string that is not a key in either message catalog, the Web_App shows the generic translated error message, and the raw code string is never the sole text shown to the user.
 
 **Validates: Requirements 21.3**
 
+</text>
 ## Error Handling
 
-- **Single translation point**: every rendered error string comes from `errorMessageKey(code)` -> `t(key)`. Components never interpolate `error.details` as prose (Requirement 21.4); the few messages that need a `details` value (`date`, `member_id`, `max`, `current_revision`, `retry_after_seconds`, `next_date`, `opens_at`) pass it through `t(key, {date, ...})`'s `vars` parameter so it is inserted as plain text, never as markup.
-- **Section-level isolation**: every request-backed section (Timeline, Announcement_Feed, Ask_Box, Delay_Panel, Question_Inbox, Series_Panel, Program_Panel, Roster_Panel, Promos) is wrapped by a small `<QueryBoundary>` helper built on React Query's `status` that renders `LoadingState`, `ErrorState` with retry, or the content — so a request failure never blanks the rest of the page. The plugin `ErrorBoundary` (Requirement 14.14) is a second, independent layer around plugin components specifically, catching render-time exceptions a `QueryBoundary` would not (e.g. a bug in a third-party plugin's own rendering logic).
-- **Poll failures keep stale data**: `Timeline_View` and `Announcement_Feed` use React Query's `placeholderData: keepPreviousData` pattern so a failed poll shows the last good data plus a small translated "could not refresh" notice instead of replacing the screen with an error (Requirement 5.8).
-- **Organizer auth errors are terminal for the session**: any Organizer request that fails with `organizer_token_required` or `organizer_token_invalid` triggers `TokenStore.clear(crew)` and a redirect to the "organizer link is invalid" screen (Requirement 9.7), implemented as a React Query `onError` side effect shared by every organizer mutation/query through a common `useOrganizerQuery`/`useOrganizerMutation` wrapper, so no individual panel has to remember to handle it.
-- **Stale preview errors offer a new preview**: `no_pending_delay`, `delay_preview_stale`, `revision_mismatch`, `slug_taken`, and the form-level `validation_failed` (mapped field-by-field via `details.fields[].path`/`.code`) each have a dedicated handler in their owning panel that discards the stale local state (preview, Confirm_Step, cached revision) rather than letting the user retry blindly.
-- **Classifier-based parsing for `ask`**: the Ask_Box never trusts `typeof response.answer === 'string'` alone; it runs the full shape classifier from Property 10 and shows the generic error for anything that does not match one of the three Contract shapes (Requirement 7.14), so a Contract drift surfaces as a visible UI error instead of a silent crash or wrong rendering.
+All error handling flows through the single `ApiError` shape (`{code, status, details}`) produced by `apiRequest` (see API_Client above), so every call site has one pattern instead of one per endpoint:
+
+1. **Catalog lookup.** `translateError(code: string): string` looks up `errors.<code>` in the active catalog. Both catalogs contain an entry for every code in the Contract's error table (Requirement 21.1: `validation_failed`, `organizer_token_required`, `organizer_token_invalid`, `not_found`, `kind_not_supported`, `slug_taken`, `not_an_occurrence`, `exception_conflict`, `file_required`, `too_many_files`, `file_type_unsupported`, `file_too_large`, `parse_failed`, `agent_unavailable`, `revision_mismatch`, `program_already_confirmed`, `program_not_confirmed`, `no_event_today`, `event_ended`, `no_pending_delay`, `delay_preview_stale`, `checkin_code_invalid`, `checkin_closed`, `roster_empty`, `swap_invalid`, `member_unavailable`, `question_already_answered`, `promo_not_ready`, `rate_limited`, `internal_error`), the two refusal codes (`opinion_refused`, `out_of_scope`), and the two client-only codes (`network_error`, `errors.generic`). `translateError` for any other string returns `errors.generic` (Property 33).
+2. **Field-level errors** (`validation_failed`) are handled by a dedicated `mapFieldErrors(details.fields, fieldPaths)` helper used only by the Series_Panel, Program_Panel and Roster_Panel forms; it never falls back to the generic page-level error for a field it can map (Property 14).
+3. **Interpolated errors** (`member_unavailable`, `revision_mismatch`, `checkin_closed`, `rate_limited`, `no_event_today`'s `next_date`) use `t(key, {date, member_id, max, current_revision, retry_after_seconds, next_date, opens_at})`; the interpolation values are always inserted as literal text (Property 17), never as the message itself.
+4. **Section-level errors**: every request-backed section (`Timeline_View`, `Announcement_Feed`, `Question_Inbox`, `Delay_Panel`, `Series_Panel`, `Program_Panel`, `Roster_Panel`, plugin panels) renders a shared `<ErrorState code={error.code} onRetry={refetch} />` that calls `translateError` and shows a retry button (21.9). Polling sections (`Timeline_View`, `Announcement_Feed`) instead keep the last successful data on screen and show a smaller inline "could not refresh" notice when a poll fails after an earlier success (5.8), without discarding the stale-but-valid data.
+5. **Organizer auth errors** (`organizer_token_required`, `organizer_token_invalid`) are intercepted once, in a React Query mutation/query `onError` scoped to organizer-tagged calls, which clears the Token_Store entry for the current crew and routes to the "organizer link is invalid" screen (9.7) — individual panels do not special-case these two codes themselves.
+6. **Network errors** (`code: 'network_error'`) render the same `ErrorState` with the `network_error` catalog message and a retry that simply refetches; no special network-specific UI is built.
+7. **Unrecognized ask-response shapes** (Property 20) are treated as a generic error rather than an `ApiError`, using the same `ErrorState` path with a client-only pseudo-code (`unrecognized_response`) mapped to `errors.generic`.
+
+No component ever renders `error.details` as prose (21.4); `details` values are only ever used as `t()` interpolation arguments or as lookup keys (e.g. `details.member_id` looked up against the loaded roster).
 
 ## Testing Strategy
 
-### Dual approach
+### Tooling
 
-Unit/example tests cover specific scenarios, integration points, and error branches. The 16 properties above cover universal input-varying logic. Both run under Vitest; properties use `fast-check` with a minimum of 100 runs each (`fc.assert(fc.property(...), { numRuns: 100 })`), tagged with a comment referencing the design property, for example:
+- **Vitest** + **@testing-library/react** for unit and component tests, run once via `npm test` (not watch mode) per Requirement 22.1.
+- **fast-check** for property-based tests, each configured for a minimum of 100 runs.
+- **MSW** request handlers (the same ones used for the demo Mock_Layer) as the backend for component tests that exercise real network calls, run in the Node test environment (Requirement 22.15), so the mocks are exercised by both the demo and the test suite.
+- Each property test is tagged with a comment referencing its design property, in the format: **Feature: web, Property {number}: {property text}**.
 
-```ts
-// Feature: web, Property 11: Stripping the token query parameter preserves every other parameter
-test('strips t while preserving other params', () => {
-  fc.assert(fc.property(arbQueryParams(), arbTokenValue(), (params, token) => {
-    // ...
-  }), { numRuns: 100 })
-})
-```
+### Property-based tests (one test per design property)
 
-### Test environment
+Each of Properties 1–33 above becomes exactly one property-based test using fast-check generators tailored to its input space (arbitrary strings for parsing/locale functions, arbitrary JSON values for the ask-response classifier and error-mapping tests, arbitrary lists of ids/timestamps for the de-duplication and ordering properties, and arbitrary numbers/strings for the boundary-validation properties). Representative generator sketches:
 
-- **Vitest** + **Testing Library** (`@testing-library/react`) for component tests, **fast-check** for properties, **MSW** request handlers (run in the Node test environment, not the browser worker) as the backend for any component test that performs a real `fetch` (Requirement 22.15).
-- `npm test` runs Vitest once (`vitest run`) and exits; it is wired as the `test` script in `package.json` alongside the existing `dev`/`build`/`lint`/`preview` scripts.
+| Property | Generator sketch |
+|---|---|
+| 1, 2 | `fc.dictionary(fc.string({minLength: 1}), fc.webUrl())` for valid maps; `fc.oneof(fc.string(), fc.jsonValue(), fc.array(fc.anything()))` for malformed input |
+| 4 | `fc.record({saved: fc.option(fc.string()), crewDefault: fc.option(fc.string()), browserLanguages: fc.array(fc.string()), crewLocales: fc.option(fc.array(fc.constantFrom('id','en')))})` |
+| 7 | `fc.record({status: fc.integer({min: 400, max: 599}), code: fc.string(), details: fc.jsonValue()})` plus a separate malformed-body generator |
+| 11 | `fc.array(fc.tuple(fc.string(), fc.string()))` built into a query string, with `t` inserted at arbitrary positions zero or more times |
+| 18 | `fc.array(fc.array(fc.record({id: fc.string(), sent_at: fc.date()})))` as a sequence of poll responses with overlapping ids across pages |
+| 20 | `fc.oneof(validDocumentAnswer, validFaqAnswer, validForwarded, validRefusal, fc.jsonValue())` |
+| 25 | `fc.array(fc.record({id: fc.oneof(fc.constantFrom('roster','molor','phases'), fc.string()), config: fc.jsonValue()}))`, with a per-run random subset of known components set to throw |
+| 26 | Per-field generators composed with `fc.record`, including deliberately out-of-range values for each rule |
 
-### What each requirement-mandated test covers (non-property)
+### Unit and example tests
 
-| Area | Test | Requirement |
-|---|---|---|
-| i18n catalogs | `id.json` and `en.json` have identical key sets | 22.3 |
-| i18n catalogs | every code in `docs/api.md`'s error table has a catalog entry in both locales (codes read from the doc at test time) | 22.4 |
-| Locale_Resolver | exact fallback order with concrete saved/default/browser/crewLocales combinations, including an unsupported value being skipped | 22.5 |
-| Organizer link | opening `/:crew/o/:slug?t=...` removes `t` from the address bar, stores the token in `sessionStorage`, and the next organizer request carries `X-Organizer-Token` | 22.7 |
-| Token hygiene | the token never appears in `localStorage`, in captured `console.*` output, or in the rendered DOM text content | 22.9 |
-| Plugin registry | an unknown plugin id renders the rest of the page without throwing | 22.10 |
-| Confirm_Step gating | for each listed action, the mutation's `send()` is not called until `ConfirmStep.onConfirm` fires | 22.11 |
-| Program confirm | a `revision_mismatch` response discards the open Confirm_Step and clears the cached revision | 22.12 |
-| Plain-text rendering | a question/answer/check-in name containing `<img onerror=...>`-style HTML renders as literal text, with no extra DOM element created | 22.13 |
-| Build output | `npm run build` with `VITE_USE_MOCK` unset produces a `dist/` with no `mocks/` chunk or MSW worker registration string | 15.3 |
-| Deploy config | `public/_redirects` exists and is copied into `dist/` after build | 15.1, 15.2 |
+Example-based tests cover everything classified "example" or "no" (where a runtime assertion still applies) in the prework above, including: Crew_Picker/displayName rendering, `GET /crew` loading/retry UI, catalog key-parity (`id.json` vs `en.json`, Requirement 22.3), the Locale_Resolver's documented fallback order with concrete inputs (Requirement 22.5), the Organizer_Link token/`sessionStorage`/header flow end to end (Requirement 22.7), token-absence checks across `localStorage`, console output and the rendered DOM for a specific token (Requirements 9.6, 22.9), the revision-mismatch Confirm_Step discard (Requirements 13.15, 22.12), each panel's one concrete "no send before yes" / "send on yes" pair as an instance of Property 12 (Requirement 22.11), the attendee-text-with-HTML-tags example (Requirement 22.13), per-status-code UI branches (e.g. `no_event_today`, `event_ended`, `slug_taken`, `promo_not_ready`), countdown/timer behavior, responsive layout smoke checks, and the deployment checks (`_redirects` present and copied, mock bundle excluded from a real `npm run build` output, a deep link rendering after a build+preview).
 
-### Property test library and configuration
+### Test-plan cross-reference (Requirement 22)
 
-`fast-check` is added as a dev dependency. Arbitraries for domain types (`arbCrewMap`, `arbQueryParams`, `arbAgendaItems`, `arbFileDescriptor`, `arbJsonValue` for the ask-response classifier, etc.) live in `src/test/arbitraries.ts` and are shared across property tests to avoid 16 bespoke generators duplicating the same shapes already defined in `api/types.ts`.
+- 22.3 (catalog parity) and 22.4 (error-code catalog completeness, reading the code list from `docs/api.md`'s error table) are both implemented as described in Error Handling above.
+- 22.5/22.6 are Property 4.
+- 22.7/22.8 are Property 11 plus one end-to-end example.
+- 22.9 is an explicit example (token absence from `localStorage`, console, DOM).
+- 22.10 is part of Property 25.
+- 22.11 is Property 12 plus one example per panel.
+- 22.12 is an explicit example tied to Property 29.
+- 22.13 is an explicit example tied to Property 17.
+- 22.14 is Properties 1 and 21 (crew map and question-id round-trips).
+- 22.15 (MSW-backed component tests in the Node test environment) is the shared harness for every component test above.
 
-### Non-property testing boundaries
+### Gate
 
-Per the PBT applicability guidance, the following are deliberately **not** property tests:
-
-- **Visual and layout rules** (single-column at 320px, 44x44 tap targets, focus visibility): checked by a handful of example-based Testing Library assertions (computed style / bounding rect on representative components), not property tests — layout correctness is not a "for all inputs" statement.
-- **MSW mock handlers**: tested implicitly through the component tests that consume them, plus one smoke test per resource confirming the handler returns `200` with the documented shape for the documented example request. Mocks mirror a fixed contract; they are not pure functions over an open input space.
-- **Cloudflare Pages deployment** (Requirement 15): build-output and config-file checks only (see table above); there is no meaningful "for all" statement about a static deployment target.
-- **Markdown/HTML-stripping for the handover panel** (Requirement 18, M2): Property 17 candidate is deferred to the M2 design increment since Requirement 18 itself is M2; it is listed here only as a forward note so the M2 work reuses the same raw-HTML-disabled renderer config decided now (`rehype`/`marked` with HTML passthrough off), not a new mechanism.
-- **Recap/lessons numeric display** (Requirement 17, M2): thin formatting over backend-computed numbers; covered by 2-3 example tests once built, not a property.
+M1 is demo-ready once `npm test`, `npm run build` and `npm run lint` all pass and both sample crews (`kelas-web-dasar`, `pemira-2026`) work end to end against the Mock_Layer, per the Milestones section of requirements.md.
+</text>

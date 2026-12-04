@@ -12,7 +12,7 @@ One shared frontend serves every crew. Organizers and attendees use it only thro
 - The UI learns what to show from `GET /crew`, which returns the crew's `kind` and its `plugins`. The exact response shape is defined in `docs/api.md`.
 - A plugin registry maps each plugin id to the React component(s) that render it. The app renders only the plugins listed in `GET /crew`. Unknown plugin ids are skipped (log a warning in dev) instead of crashing the page.
 - New UI features are added as a plugin in the registry, not as special cases in pages or routes.
-- Fetch `GET /crew` with TanStack React Query and read the API base URL from `VITE_API_URL`.
+- Fetch `GET /crew` with TanStack React Query and read the crew's API base URL from `VITE_CREWS` (a JSON map of crew name to base URL; the crew name is the first route segment).
 
 ## Mobile first
 - Design for a phone screen first. Unprefixed Tailwind classes are the mobile layout. Add `sm:`, `md:` and `lg:` only to adapt for larger screens.
