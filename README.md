@@ -9,10 +9,12 @@ Built for **Kiroween 2026**, category **Skeleton Crew**: one lean skeleton, two 
 | Live demo | https://invisible-crew.pages.dev |
 | Weekly crew (attendee page) | https://invisible-crew.pages.dev/study-crew/e/kelas-web-dasar |
 | Yearly crew (attendee page) | https://invisible-crew.pages.dev/campus-election-crew/e/pemira-2026 |
+| Weekly crew (organizer dashboard) | https://invisible-crew.pages.dev/study-crew/o/kelas-web-dasar |
+| Yearly crew (organizer dashboard) | https://invisible-crew.pages.dev/campus-election-crew/o/pemira-2026 |
 | Demo video (2:50) | https://youtu.be/y_5dBXi2JeU |
 | License | [MIT](LICENSE) |
 
-> Organizer dashboards need an organizer token. Judges get it in the Devpost submission form. No credentials are stored in this repository.
+> The organizer dashboards need an organizer token, which judges receive in the Devpost submission form. Without it, the dashboard shows an "invalid organizer link" screen. No credentials are stored in this repository.
 
 ---
 
