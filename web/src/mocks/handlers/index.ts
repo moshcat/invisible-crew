@@ -10,10 +10,14 @@
 import type { AnyHandler } from 'msw'
 import type { CrewMap } from '../../lib/crewRegistry.ts'
 import { listMockCrews } from '../state.ts'
+import { checkinHandlers } from './checkin.ts'
 import { crewHandlers } from './crew.ts'
 import { eventHandlers } from './events.ts'
+import { handoverHandlers } from './handover.ts'
 import { programHandlers } from './program.ts'
+import { promoHandlers } from './promos.ts'
 import { questionHandlers } from './questions.ts'
+import { recapHandlers } from './recap.ts'
 import { seriesHandlers } from './series.ts'
 import type { MockCrewBinding } from './shared.ts'
 
@@ -42,5 +46,9 @@ export function createMockHandlers(crewMap?: CrewMap): AnyHandler[] {
     ...questionHandlers(binding),
     ...seriesHandlers(binding),
     ...programHandlers(binding),
+    ...promoHandlers(binding),
+    ...checkinHandlers(binding),
+    ...recapHandlers(binding),
+    ...handoverHandlers(binding),
   ])
 }

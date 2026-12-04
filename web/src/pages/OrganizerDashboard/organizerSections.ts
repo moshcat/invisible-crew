@@ -7,7 +7,7 @@
 
 import type { CrewConfig } from '../../lib/contractTypes.ts'
 
-export type OrganizerSectionId = 'delay' | 'questions' | 'series' | 'program'
+export type OrganizerSectionId = 'delay' | 'questions' | 'series' | 'program' | 'checkin' | 'recap' | 'promos'
 
 type SectionRule = {
   id: OrganizerSectionId
@@ -27,6 +27,11 @@ export const ORGANIZER_SECTION_RULES: readonly SectionRule[] = [
   // Series_Panel for series crews, Program_Panel for program crews.
   { id: 'series', when: (c) => c.kind === 'series' },
   { id: 'program', when: (c) => c.kind === 'program' },
+  // Check-in panel for program crews; Recap_Panel for the `archivist` role.
+  { id: 'checkin', when: (c) => c.kind === 'program' },
+  { id: 'recap', when: (c) => c.roles.includes('archivist') },
+  // Promos panel for the promoter role. When promos is listed, the plugin slot renders it instead.
+  { id: 'promos', when: (c) => c.roles.includes('promoter') && !hasPlugin(c, 'promos') },
 ]
 
 /** The section ids to show for `config`, in display order. */

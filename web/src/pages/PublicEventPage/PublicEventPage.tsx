@@ -4,6 +4,8 @@ import { useCrew } from '../../lib/crewContext.ts'
 import { useToday } from '../../lib/useToday.ts'
 import AnnouncementFeed from './AnnouncementFeed.tsx'
 import AskBox from './AskBox.tsx'
+import CalendarLink from './CalendarLink.tsx'
+import CheckinForm from './CheckinForm.tsx'
 import SeriesOccurrences from './SeriesOccurrences.tsx'
 import TimelineView from './TimelineView.tsx'
 
@@ -36,6 +38,14 @@ export default function PublicEventPage() {
       <ErrorBoundary key={`announcements:${slug}`}>
         <AnnouncementFeed slug={slug} timeZone={timeZone} />
       </ErrorBoundary>
+      <ErrorBoundary key={`calendar:${slug}`}>
+        <CalendarLink slug={slug} />
+      </ErrorBoundary>
+      {config.kind === 'program' ? (
+        <ErrorBoundary key={`checkin:${slug}`}>
+          <CheckinForm slug={slug} />
+        </ErrorBoundary>
+      ) : null}
       <ErrorBoundary key={`ask:${slug}`}>
         <AskBox slug={slug} />
       </ErrorBoundary>

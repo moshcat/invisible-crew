@@ -2,6 +2,14 @@ import type { ComponentType } from 'react'
 import { useParams } from 'react-router-dom'
 import { t, useLocale } from '../../i18n/index.ts'
 import { useCrew } from '../../lib/crewContext.ts'
+import { renderPlugins } from '../../plugins/registry.tsx'
+import CheckinPanel from './CheckinPanel.tsx'
+import DelayPanel from './DelayPanel.tsx'
+import ProgramPanel from './ProgramPanel.tsx'
+import QuestionInbox from './QuestionInbox.tsx'
+import PromosPanel from '../../plugins/PromosPanel.tsx'
+import RecapPanel from './RecapPanel.tsx'
+import SeriesPanel from './SeriesPanel.tsx'
 import { organizerSectionsFor, type OrganizerSectionId } from './organizerSections.ts'
 import TokenGate from './TokenGate.tsx'
 
@@ -16,7 +24,16 @@ export type OrganizerSectionProps = {
  * (Delay_Panel, Question_Inbox, Series_Panel, Program_Panel). A slot without a
  * component renders nothing.
  */
-const SECTION_COMPONENTS: Partial<Record<OrganizerSectionId, ComponentType<OrganizerSectionProps>>> = {}
+const SECTION_COMPONENTS: Partial<Record<OrganizerSectionId, ComponentType<OrganizerSectionProps>>> = {
+  // `delay` is rendered by the `molor` plugin slot when listed; see organizerSections.ts.
+  delay: DelayPanel,
+  questions: QuestionInbox,
+  series: SeriesPanel,
+  program: ProgramPanel,
+  checkin: CheckinPanel,
+  recap: RecapPanel,
+  promos: PromosPanel,
+}
 
 /**
  * Organizer_Dashboard at `/:crew/o/:slug`, behind the `TokenGate` (Requirement 9).
@@ -57,7 +74,7 @@ function DashboardSections({ slug }: { slug: string }) {
           </div>
         )
       })}
-      {/* Plugin slots: `renderPlugins(config.plugins)` goes here (task 13.3). */}
+      {renderPlugins(config.plugins, { slug })}
     </section>
   )
 }

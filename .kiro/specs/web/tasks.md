@@ -142,7 +142,7 @@ One React 19 + TypeScript + Vite app under `web/` that serves every crew from `G
     - Poll every 30 seconds with `since`, newest first, plain-text rendering, empty state, Notification permission button and notifications, no notifications on first load, de-duplication by `id`
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9_
 
-  - [ ] 7.3 Implement `Ask_Box` and `Question_Tracker`
+  - [x] 7.3 Implement `Ask_Box` and `Question_Tracker`
     - 1 to 500 character gating, response classifier (document, faq, forwarded, refusal, unrecognized), Source_Citation, `localStorage` question ids, 30 second polling of pending questions, resume on reopen, `not_found` cleanup, `rate_limited` countdown
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14, 7.15_
 
@@ -290,16 +290,16 @@ One React 19 + TypeScript + Vite app under `web/` that serves every crew from `G
     - _Requirements: 13.15, 22.12_
 
 - [ ] 13. Plugin registry, roster and phases
-  - [ ] 13.1 Implement `Roster_Panel` in `src/plugins/RosterPanel.tsx`
+  - [x] 13.1 Implement `Roster_Panel` in `src/plugins/RosterPanel.tsx`
     - Load roster, show members, unavailable dates, assignments, `counts`, `role` label and the `balanced` notice
     - Member editing with validation (slug-format unique ids, names 1 to 80 characters, 1 to 100 members, at most 366 unique dates), Confirm_Step before save and before swap, `member_unavailable`, `swap_invalid`, `roster_empty` errors
     - _Requirements: 14.5, 14.6, 14.7, 14.8, 14.9, 14.10, 14.11_
 
-  - [ ] 13.2 Implement `Phases_Panel` in `src/plugins/PhasesPanel.tsx`
+  - [x] 13.2 Implement `Phases_Panel` in `src/plugins/PhasesPanel.tsx`
     - Timeline ordered by `start_date`, current phase marked with a text label, data from the confirmed program already loaded for the dashboard
     - _Requirements: 14.12, 14.13_
 
-  - [ ] 13.3 Implement the Plugin_Registry and compose the dashboard
+  - [x] 13.3 Implement the Plugin_Registry and compose the dashboard
     - `src/plugins/registry.ts` with `roster`, `molor`, `phases`; `renderPlugins` in config order, skips unknown ids, passes `config` unchanged, per-plugin `ErrorBoundary`
     - Compose the `Organizer_Dashboard` by role and kind (Delay_Panel, Question_Inbox, Series_Panel, Program_Panel, plugins) and render the roster plugin on the public page where required
     - _Requirements: 8.4, 10.2, 14.1, 14.2, 14.3, 14.4, 14.14_
@@ -347,12 +347,12 @@ One React 19 + TypeScript + Vite app under `web/` that serves every crew from `G
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 17. [M2] Check-in
-  - [ ] 17.1 Implement the organizer check-in screen
+  - [x] 17.1 Implement the organizer check-in screen
     - Load `GET /events/{slug}/checkin-code`, show `code`, `opens_at`, `closes_at` in large type, handle `no_event_today` and `program_not_confirmed`
     - Add mock handler and types
     - _Requirements: 16.1, 16.2_
 
-  - [ ] 17.2 Implement the public check-in form
+  - [x] 17.2 Implement the public check-in form
     - `name` of 1 to 80 characters, `code`, send saved `attendee_id`, persist the returned id, show attendance, `already_checked_in` message, `checkin_code_invalid` / `checkin_closed` / `no_event_today` errors, name rendered as plain text
     - Add mock handler
     - _Requirements: 16.3, 16.4, 16.5, 16.6, 16.7, 16.8_
@@ -362,7 +362,7 @@ One React 19 + TypeScript + Vite app under `web/` that serves every crew from `G
     - _Requirements: 16.4, 16.5, 16.7, 16.8_
 
 - [ ] 18. [M2] Recap and lessons
-  - [ ] 18.1 Implement the recap panel
+  - [x] 18.1 Implement the recap panel
     - For role `archivist`, load `GET /events/{slug}/recap`, show statistics and `by_date`, list lessons as plain text newest first, submit lessons of 1 to 1000 characters, map `validation_failed`
     - Add mock handlers and types
     - _Requirements: 17.1, 17.2, 17.3, 17.4_
@@ -372,7 +372,7 @@ One React 19 + TypeScript + Vite app under `web/` that serves every crew from `G
     - _Requirements: 17.1, 17.3, 17.4_
 
 - [ ] 19. [M2] Handover
-  - [ ] 19.1 Implement the handover plugin
+  - [x] 19.1 Implement the handover plugin
     - Register `handover` in the Plugin_Registry; load `GET /programs/{slug}/handover`; render Markdown with raw HTML disabled; handle `program_not_confirmed` and `kind_not_supported`
     - Add mock handler
     - _Requirements: 18.1, 18.2, 18.3_
@@ -382,7 +382,7 @@ One React 19 + TypeScript + Vite app under `web/` that serves every crew from `G
     - _Requirements: 18.2, 18.4_
 
 - [ ] 20. [M2] Promos review
-  - [ ] 20.1 Implement the promos panel
+  - [x] 20.1 Implement the promos panel
     - For role `promoter`, load promos newest first, plain-text `script`, `caption`, `reject_reason`, authenticated media preview as `video` or `img`, approve and reject only when `ready`, Confirm_Step before `approve`, `promo_not_ready` refresh, reject reason of at most 500 characters
     - Register `promos` in the Plugin_Registry; add mock handlers
     - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 19.9_
@@ -392,7 +392,7 @@ One React 19 + TypeScript + Vite app under `web/` that serves every crew from `G
     - _Requirements: 19.4, 19.5, 19.6, 19.8, 19.9_
 
 - [ ] 21. [M2] Calendar link and homework gating
-  - [ ] 21.1 Implement the calendar subscribe link
+  - [x] 21.1 Implement the calendar subscribe link
     - Link to `{apiBaseUrl}/events/{slug}/calendar.ics?lang={locale}`, update `lang` when the locale changes, copy-link button with translated confirmation
     - _Requirements: 20.1, 20.2, 20.3_
 
