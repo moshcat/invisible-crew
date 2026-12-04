@@ -1,0 +1,27 @@
+[project]
+name = "invisible-crew"
+version = "0.1.0"
+description = "Reusable backend skeleton for invisible-crew Kiro Crew Apps"
+authors = [
+    { name = "moshcat", email = "mauricecathoverile@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.165.1",
+    "icalendar>=7.3.2",
+    "jinja2>=3.1.6",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+    "uvicorn>=0.55.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.19,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "hypothesis>=6.170.28",
+    "pytest>=9.2.0",
+]

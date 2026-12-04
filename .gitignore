@@ -1,0 +1,22 @@
+# Node
+node_modules/
+dist/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+
+# Env & secrets
+.env
+.env.local
+*.app_secret
+
+# Generated media
+renders/
+
+# Local-only tool config
+.kiro/settings/mcp.json
+.playwright-mcp/
