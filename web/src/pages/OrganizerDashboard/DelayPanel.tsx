@@ -1,10 +1,10 @@
-import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import ConfirmStep from '../../components/ConfirmStep.tsx'
 import ErrorState from '../../components/ErrorState.tsx'
 import { formatDate, formatTime, t, useLocale, type Locale, type MessageKey } from '../../i18n/index.ts'
 import { isApiError } from '../../lib/api/apiClient.ts'
-import { postDelayApply, postDelayPreview } from '../../lib/api/contractApi.ts'
+import { getToday, postDelayApply, postDelayPreview } from '../../lib/api/contractApi.ts'
 import type {
   DelayApplyResponse,
   DelayPlan,
@@ -139,7 +139,14 @@ export default function DelayPanel({ slug }: { slug: string }) {
   // Count down on the server's clock: `now` from GET /today minus the browser
   // time it arrived gives the offset. Reads the dashboard's cached `today`
   // query and never fetches it; without cached data the offset is 0.
-  const todayCache = useQuery<TodayResponse>({ queryKey: todayQueryKey(ctx.crew, slug), queryFn: skipToken })
+  // `enabled: false` with the real queryFn (not `skipToken`): the query is
+  // shared with the dashboard's Today column, and a `skipToken` observer would
+  // leave the shared query without a queryFn, so its refetch after apply failed.
+  const todayCache = useQuery<TodayResponse>({
+    queryKey: todayQueryKey(ctx.crew, slug),
+    queryFn: ({ signal }) => getToday({ ...ctx, signal }, slug),
+    enabled: false,
+  })
   const serverOffsetMs = clockOffsetMs(todayCache.data?.now, todayCache.dataUpdatedAt)
 
   const expiresAtMs = preview === null ? Number.NaN : Date.parse(preview.expires_at)
