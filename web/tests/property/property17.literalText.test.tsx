@@ -34,7 +34,8 @@ const FRAGMENTS = [
   '&lt;b&gt; &amp; "quoted" \'single\'',
   '</div><b>',
 ]
-const INJECTED = 'b, i, u, script, img, iframe, svg, style, a'
+// The UI's own decorative icons are `<svg aria-hidden="true">`; an injected `<svg>` would not carry that.
+const INJECTED = 'b, i, u, script, img, iframe, svg:not([aria-hidden="true"]), style, a'
 
 /** Attendee/organizer text with markup: always has at least one tag fragment, no leading/trailing whitespace. */
 const hostileArb = fc

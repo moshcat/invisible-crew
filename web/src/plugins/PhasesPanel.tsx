@@ -74,7 +74,7 @@ export default function PhasesPanel({ config }: { config: Record<string, unknown
               key={`${index}-${phase.id ?? phase.title}`}
               data-current={current ? 'true' : undefined}
               aria-current={current ? 'step' : undefined}
-              className={`rounded-md border p-3 ${current ? 'border-blue-700 bg-blue-50' : 'border-gray-300'}`}
+              className={`rounded-md border p-3 ${current ? 'border-accent bg-info/10' : 'border-line'}`}
             >
               <p className="font-semibold">{phase.title}</p>
               <p className="text-sm">
@@ -83,7 +83,7 @@ export default function PhasesPanel({ config }: { config: Record<string, unknown
                   end: formatDate(phase.end_date, timezone),
                 })}
               </p>
-              {current && <p className="text-sm font-medium text-blue-900">{t('phases_panel.current')}</p>}
+              {current && <p className="text-sm font-medium text-info">{t('phases_panel.current')}</p>}
             </li>
           ))}
         </ol>

@@ -7,10 +7,10 @@
 // - `GET  /events/{slug}/announcements`  Public
 // - `POST /events/{slug}/ask`            Public (concierge)
 //
-// Each event runs on its own mock clock (see `MockEvent.clockStart`). The
-// delay preview's `expires_at` is the one exception: it is real time plus
-// 10 minutes, so the organizer's countdown, which runs on the browser clock,
-// shows the real remaining time.
+// Each event runs on its own mock clock (see `MockEvent.clockStart`), including
+// the delay preview's `expires_at` (mock "now" plus 10 minutes). The
+// organizer's countdown measures it against `now` from GET /today, not the
+// browser clock.
 
 import { http, type AnyHandler } from 'msw'
 import type {
@@ -268,7 +268,8 @@ export function eventHandlers(binding: MockCrewBinding): AnyHandler[] {
       if (status === 'ended') return errorResponse(409, 'event_ended', locale)
 
       const remaining = remainingSessions(event.sessions, nowMs)
-      const expiresAtMs = Date.now() + PREVIEW_TTL_MS
+      // Same clock as `now` in GET /today, which the Delay_Panel's countdown uses.
+      const expiresAtMs = nowMs + PREVIEW_TTL_MS
       const preview: DelayPreview = {
         minutes,
         expires_at: formatIso(expiresAtMs, event.utcOffset),
@@ -299,7 +300,7 @@ export function eventHandlers(binding: MockCrewBinding): AnyHandler[] {
       if (event === undefined) return eventNotFound(locale)
 
       const pending = event.pendingDelay
-      if (pending === null || Date.now() > pending.expiresAtMs) {
+      if (pending === null || eventNowMs(state, event) > pending.expiresAtMs) {
         event.pendingDelay = null
         return errorResponse(409, 'no_pending_delay', locale)
       }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ErrorState from '../../components/ErrorState.tsx'
+import Icon from '../../components/Icon.tsx'
 import LoadingState from '../../components/LoadingState.tsx'
 import { formatDate, t, useLocale } from '../../i18n/index.ts'
 import {
@@ -32,7 +33,8 @@ export default function AnnouncementFeed({ slug, timeZone }: AnnouncementFeedPro
 
   return (
     <section aria-labelledby="announcements-heading" className="flex min-w-0 flex-col gap-4">
-      <h2 id="announcements-heading" className="text-xl font-semibold">
+      <h2 id="announcements-heading" className="flex items-center gap-2 text-lg font-semibold">
+        <Icon name="megaphone" className="size-5 text-link" />
         {t('announcements.title')}
       </h2>
       <NotificationControl />
@@ -47,17 +49,17 @@ export default function AnnouncementFeed({ slug, timeZone }: AnnouncementFeedPro
           {query.isRefetchError && (
             <p
               role="status"
-              className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+              className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning"
             >
               {t('announcements.stale')}
             </p>
           )}
           {data.items.length === 0 ? (
-            <p className="rounded-md border border-gray-200 bg-gray-50 p-4 text-base text-gray-700">
+            <p className="rounded-md border border-dashed border-line-strong bg-code p-4 text-sm text-fg-secondary">
               {t('announcements.empty')}
             </p>
           ) : (
-            <ol className="flex flex-col gap-3">
+            <ol className="flex flex-col divide-y divide-line overflow-hidden rounded-md border border-line bg-code">
               {data.items.map((announcement) => (
                 <AnnouncementItem key={announcement.id} announcement={announcement} timeZone={timeZone} />
               ))}
@@ -79,11 +81,11 @@ function AnnouncementItem({ announcement, timeZone }: { announcement: Announceme
   return (
     <li
       data-announcement-id={announcement.id}
-      className="flex min-w-0 flex-col gap-1 rounded-md border border-gray-200 bg-white p-3 text-gray-900"
+      className="flex min-w-0 flex-col gap-1 px-4 py-3 text-fg first:border-l-2 first:border-l-accent"
     >
       {/* Plain text only: React escapes it, and line breaks from the template are kept. */}
-      <p className="text-base break-words whitespace-pre-line">{announcement.text}</p>
-      <p className="text-sm text-gray-600">
+      <p className="text-sm break-words whitespace-pre-line text-fg">{announcement.text}</p>
+      <p className="font-mono text-xs text-fg-muted">
         <span className="sr-only">{t('announcements.sent_at')} </span>
         <time dateTime={announcement.sent_at}>
           {formatDate(announcement.sent_at, timeZone, undefined, SENT_AT_FORMAT)}
@@ -104,12 +106,12 @@ function NotificationControl() {
   if (status === 'unsupported') return null
 
   if (status === 'granted') {
-    return <p className="text-sm text-gray-700">{t('announcements.notify_on')}</p>
+    return <p className="text-sm text-fg-secondary">{t('announcements.notify_on')}</p>
   }
 
   if (status === 'denied') {
     return (
-      <p className="rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-800">
+      <p className="rounded-md border border-line bg-card px-3 py-2 text-sm text-fg">
         {t('announcements.notify_denied')}
       </p>
     )
@@ -124,13 +126,16 @@ function NotificationControl() {
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-blue-200 bg-blue-50 p-3 text-blue-950">
-      <p className="text-sm">{t('announcements.notify_prompt')}</p>
+    <div className="flex flex-col gap-3 rounded-md border border-line bg-code p-3">
+      <p className="flex items-start gap-2 text-sm text-fg-secondary">
+        <Icon name="bell" className="mt-0.5 size-4 text-link" />
+        <span className="min-w-0">{t('announcements.notify_prompt')}</span>
+      </p>
       <button
         type="button"
         onClick={onClick}
         disabled={requesting}
-        className="min-h-11 min-w-11 self-start rounded-md border border-blue-700 bg-white px-4 text-base font-medium text-blue-800 hover:bg-blue-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-60"
+        className="min-h-11 min-w-11 self-start rounded-md border border-line-strong px-4 text-sm font-medium text-fg hover:border-accent hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:opacity-60"
       >
         {t('announcements.notify_button')}
       </button>

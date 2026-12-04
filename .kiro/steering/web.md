@@ -43,3 +43,9 @@ Supported locales are `id` (default) and `en`. Code, identifiers and comments st
 
 ## Not built yet
 `GET /crew`, the plugin registry, the i18n catalogs and `t()` helper, the language switcher, the MSW setup and `docs/api.md` don't exist yet. Create them following the rules above when they are first needed. Suggested locations: `src/plugins/` for the registry and plugin components, `src/mocks/` for MSW handlers, `src/i18n/` for catalogs and the helper.
+## Design tokens
+- Colors come from the semantic tokens in `src/index.css`: `bg-page/panel/card/sunken`, `text-fg/fg-secondary/fg-muted`, `border-line/line-strong`, `ring-focus`, `bg-accent`. Status colors are `info/success/warning/danger`; use `/10` to `/60` opacity for soft fills and borders.
+- Never use raw Tailwind palette colors (`gray-*`, `blue-*`, etc.) in components.
+- Dark is the default; light follows the system (`prefers-color-scheme`).
+- Fonts: Geist (body), Sometype Mono (display), Fragment Mono (code).
+- No Kiro brand assets (logo, ghost, wordmark, AWS Diatype fonts).

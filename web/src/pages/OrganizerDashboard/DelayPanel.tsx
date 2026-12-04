@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import ConfirmStep from '../../components/ConfirmStep.tsx'
 import ErrorState from '../../components/ErrorState.tsx'
@@ -11,6 +11,7 @@ import type {
   DelayPlanName,
   DelayPreview,
   RemainingSession,
+  TodayResponse,
 } from '../../lib/api/contractTypes.ts'
 import { useApiContext } from '../../lib/crew/crewContext.ts'
 import { organizerMeta } from '../../lib/auth/organizerAuth.ts'
@@ -39,7 +40,10 @@ const PREVIEW_TERMINAL_CODES: readonly string[] = ['no_event_today', 'event_ende
 const APPLY_STALE_CODES: readonly string[] = ['no_pending_delay', 'delay_preview_stale']
 
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 rounded-md border-2 border-gray-800 bg-white px-4 text-base font-semibold text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-h-11 min-w-11 rounded-md border border-line-strong bg-transparent px-4 text-base font-medium text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:opacity-60'
+
+const PRIMARY_BUTTON_CLASS =
+  'min-h-11 min-w-11 rounded-md border border-accent bg-accent px-5 text-base font-medium text-on-accent hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:opacity-60'
 
 /** Parses the minutes field. Returns the integer when it is 1 to 240, else `null`. */
 export function parseDelayMinutes(value: string): number | null {
@@ -62,6 +66,16 @@ function formatEventTime(iso: string, locale: Locale): string {
   const sign = match[1] === '-' ? -1 : 1
   const offsetMs = match[1] === undefined ? 0 : sign * (Number(match[2]) * 60 + Number(match[3])) * 60_000
   return formatTime(new Date(ms + offsetMs).toISOString(), 'UTC', locale)
+}
+
+/**
+ * Server clock minus browser clock, in ms: the server's `now` minus the
+ * browser time the response was stored (`dataUpdatedAt`). 0 when unknown.
+ */
+export function clockOffsetMs(serverNow: string | undefined, receivedAtMs: number): number {
+  if (serverNow === undefined || receivedAtMs <= 0) return 0
+  const serverMs = Date.parse(serverNow)
+  return Number.isNaN(serverMs) ? 0 : serverMs - receivedAtMs
 }
 
 /** `mm:ss` of the whole seconds left. */
@@ -122,8 +136,16 @@ export default function DelayPanel({ slug }: { slug: string }) {
     },
   })
 
+  // Count down on the server's clock: `now` from GET /today minus the browser
+  // time it arrived gives the offset. Reads the dashboard's cached `today`
+  // query and never fetches it; without cached data the offset is 0.
+  const todayCache = useQuery<TodayResponse>({ queryKey: todayQueryKey(ctx.crew, slug), queryFn: skipToken })
+  const serverOffsetMs = clockOffsetMs(todayCache.data?.now, todayCache.dataUpdatedAt)
+
   const expiresAtMs = preview === null ? Number.NaN : Date.parse(preview.expires_at)
-  const secondsLeft = Number.isNaN(expiresAtMs) ? 0 : Math.max(0, Math.ceil((expiresAtMs - now) / 1000))
+  const secondsLeft = Number.isNaN(expiresAtMs)
+    ? 0
+    : Math.max(0, Math.ceil((expiresAtMs - (now + serverOffsetMs)) / 1000))
   const expired = preview !== null && secondsLeft === 0
 
   // Per-second countdown while a preview is live (Requirement 10.6).
@@ -167,12 +189,21 @@ export default function DelayPanel({ slug }: { slug: string }) {
 
   return (
     <section aria-labelledby={headingId} data-panel="delay" className="flex flex-col gap-4">
-      <h3 id={headingId} className="text-lg font-semibold">
-        {t('delay.heading')}
-      </h3>
-      <p className="text-base text-gray-700">{t('delay.intro')}</p>
+      <div className="flex flex-col gap-1">
+        <h3 id={headingId} className="flex items-center gap-2 font-display text-lg font-semibold">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 text-warning" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+          {t('delay.heading')}
+        </h3>
+        <p className="text-base text-fg-secondary">{t('delay.intro')}</p>
+      </div>
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2 sm:flex-row sm:items-end">
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="flex flex-col gap-2 rounded-md border border-line bg-card p-4 sm:flex-row sm:items-end sm:gap-3"
+      >
         <div className="flex flex-col gap-1">
           <label htmlFor={inputId} className="text-base font-medium">
             {t('delay.minutes_label')}
@@ -188,16 +219,16 @@ export default function DelayPanel({ slug }: { slug: string }) {
             onChange={(event) => setMinutesInput(event.target.value)}
             aria-describedby={hintId}
             aria-invalid={minutesInput !== '' && minutes === null}
-            className="min-h-11 w-40 rounded-md border border-gray-400 px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="min-h-11 w-40 rounded-md border border-line-strong bg-panel px-3 font-mono text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
-          <p id={hintId} className="text-sm text-gray-600">
+          <p id={hintId} className="text-sm text-fg-muted">
             {t('delay.minutes_hint', { min: DELAY_MIN_MINUTES, max: DELAY_MAX_MINUTES })}
           </p>
         </div>
         <button
           type="submit"
           disabled={minutes === null || previewMutation.isPending}
-          className={`${BUTTON_CLASS} sm:mb-7`}
+          className={`${PRIMARY_BUTTON_CLASS} sm:mb-7`}
         >
           {previewMutation.isPending ? t('common.loading') : t('delay.submit')}
         </button>
@@ -211,7 +242,7 @@ export default function DelayPanel({ slug }: { slug: string }) {
             <ErrorState error={previewError} onRetry={requestNewPreview} />
           )}
           {nextDate !== null && (
-            <p className="text-base text-gray-700">{t('timeline.next_date', { date: formatDate(nextDate) })}</p>
+            <p className="text-base text-fg-secondary">{t('timeline.next_date', { date: formatDate(nextDate) })}</p>
           )}
         </div>
       )}
@@ -247,11 +278,19 @@ export default function DelayPanel({ slug }: { slug: string }) {
       )}
 
       {preview !== null && (
-        <div className="flex flex-col gap-4" data-preview-minutes={preview.minutes}>
-          <div className="flex flex-col gap-1">
-            <h4 className="text-base font-semibold">{t('delay.preview_heading', { minutes: preview.minutes })}</h4>
+        <div
+          className="flex flex-col gap-4 rounded-lg border border-line bg-raised p-4 shadow-sm"
+          data-preview-minutes={preview.minutes}
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <h4 className="flex items-center gap-2 font-display text-base font-semibold">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-warning" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 4 2.5 20h19L12 4ZM12 10v4M12 17h.01" />
+              </svg>
+              {t('delay.preview_heading', { minutes: preview.minutes })}
+            </h4>
             {expired ? (
-              <div role="status" className="flex flex-col gap-2 rounded-md border border-amber-300 bg-amber-50 p-3">
+              <div role="status" className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/10 p-3">
                 <p className="text-base">{t('delay.expired')}</p>
                 <button
                   type="button"
@@ -263,9 +302,9 @@ export default function DelayPanel({ slug }: { slug: string }) {
                 </button>
               </div>
             ) : (
-              <p className="text-sm text-gray-700">
+              <p className="self-start rounded-full border border-warning/40 bg-warning/10 px-3 py-1 text-sm text-fg-secondary">
                 {t('delay.expires_in')}{' '}
-                <time role="timer" dateTime={`PT${secondsLeft}S`} className="font-mono font-semibold">
+                <time role="timer" dateTime={`PT${secondsLeft}S`} className="font-mono font-semibold text-warning">
                   {formatCountdown(secondsLeft)}
                 </time>
               </p>
@@ -325,15 +364,18 @@ type PlanCardProps = {
 
 function PlanCard({ name, plan, remaining, locale, canApply, onApply }: PlanCardProps) {
   return (
-    <article data-plan={name} className="flex flex-col gap-3 rounded-md border border-gray-300 bg-white p-4">
+    <article
+      data-plan={name}
+      className="flex flex-col gap-3 rounded-md border border-line bg-code p-4 transition-colors hover:border-accent/60"
+    >
       <div className="flex flex-col gap-1">
-        <h5 className="text-base font-semibold">{t(PLAN_LABEL[name])}</h5>
-        <p className="text-sm text-gray-700">{t(PLAN_DESCRIPTION[name])}</p>
+        <h5 className="font-display text-base font-semibold text-link">{t(PLAN_LABEL[name])}</h5>
+        <p className="text-sm text-fg-secondary">{t(PLAN_DESCRIPTION[name])}</p>
       </div>
       <PlanTimes plan={plan} remaining={remaining} locale={locale} />
       <PlanTotals plan={plan} locale={locale} />
       {canApply && (
-        <button type="button" onClick={onApply} className={`${BUTTON_CLASS} self-start`}>
+        <button type="button" onClick={onApply} className={`${PRIMARY_BUTTON_CLASS} self-start`}>
           {t('delay.apply', { plan: t(PLAN_LABEL[name]) })}
         </button>
       )}
@@ -344,19 +386,19 @@ function PlanCard({ name, plan, remaining, locale, canApply, onApply }: PlanCard
 function PlanTimes({ plan, remaining, locale }: { plan: DelayPlan; remaining: RemainingSession[]; locale: Locale }) {
   const byId = new Map(remaining.map((session) => [session.id, session]))
   return (
-    <ol className="flex flex-col gap-2">
+    <ol className="flex flex-col divide-y divide-line overflow-hidden rounded-sm border border-line">
       {plan.sessions.map((session) => {
         const before = byId.get(session.id)
         return (
-          <li key={session.id} data-session-id={session.id} className="flex flex-col text-base">
+          <li key={session.id} data-session-id={session.id} className="flex flex-col gap-0.5 px-3 py-2 text-base">
             <span className="font-medium">{before?.title || session.id}</span>
-            <span>
+            <span className="font-mono text-sm text-link">
               <time dateTime={session.start}>{formatEventTime(session.start, locale)}</time>
               {'–'}
               <time dateTime={session.end}>{formatEventTime(session.end, locale)}</time>
             </span>
             {before !== undefined && (
-              <span className="text-sm text-gray-600">
+              <span className="font-mono text-xs text-fg-muted line-through decoration-fg-muted/60">
                 {t('delay.session_was', {
                   start: formatEventTime(before.start, locale),
                   end: formatEventTime(before.end, locale),
@@ -372,7 +414,7 @@ function PlanTimes({ plan, remaining, locale }: { plan: DelayPlan; remaining: Re
 
 function PlanTotals({ plan, locale }: { plan: DelayPlan; locale: Locale }) {
   return (
-    <dl className="flex flex-col gap-1 text-base">
+    <dl className="flex flex-col gap-1 text-sm text-fg-secondary">
       <div className="flex gap-2">
         <dt className="font-medium">{t('delay.ends_at')}</dt>
         <dd>
@@ -391,7 +433,7 @@ function PlanTotals({ plan, locale }: { plan: DelayPlan; locale: Locale }) {
 
 function AppliedNotice({ applied }: { applied: DelayApplyResponse }) {
   return (
-    <div role="status" className="flex flex-col gap-2 rounded-md border border-green-300 bg-green-50 p-4 text-base">
+    <div role="status" className="flex flex-col gap-2 rounded-md border border-success/40 bg-success/10 p-4 text-base">
       <p className="font-semibold">{t('delay.applied_heading')}</p>
       {/* Notice text from the API, rendered as plain text (Requirement 10.10). */}
       <p className="whitespace-pre-line">{applied.notice.text}</p>

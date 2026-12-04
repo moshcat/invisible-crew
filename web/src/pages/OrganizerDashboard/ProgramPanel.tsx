@@ -9,7 +9,10 @@ import {
   translateApiError,
   translateError,
   useLocale,
+  type MessageKey,
 } from '../../i18n/index.ts'
+import { KNOWN_FIELD_ERROR_CODES, mapFieldErrors, validationFields } from '../../lib/validation/mapFieldErrors.ts'
+import { isValidTimezone } from '../../lib/validation/seriesValidation.ts'
 import { isApiError } from '../../lib/api/apiClient.ts'
 import { postProgramConfirm, postProgramCorrection, uploadProgram } from '../../lib/api/contractApi.ts'
 import type { Program, ProgramConfirmResponse } from '../../lib/api/contractTypes.ts'
@@ -34,10 +37,40 @@ const CORRECTION_MAX_LENGTH = 2000
 const FILE_ERROR_CODES = ['file_required', 'too_many_files', 'file_type_unsupported', 'file_too_large']
 
 const INPUT_CLASS =
-  'min-h-11 w-full rounded-md border border-gray-400 bg-white px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600'
+  'min-h-11 w-full rounded-md border border-line-strong bg-panel px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 self-start rounded-md border-2 border-gray-800 bg-white px-4 text-base font-semibold text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-h-11 min-w-11 self-start rounded-md border-2 border-fg bg-panel px-4 text-base font-semibold text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+
+const UPLOAD_FIELDS = ['slug', 'title', 'timezone'] as const
+type UploadField = (typeof UPLOAD_FIELDS)[number]
+
+/** Indonesian zones first, then every IANA zone the browser knows (for the datalist). */
+const TIMEZONE_SUGGESTIONS: readonly string[] = (() => {
+  const first = ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura']
+  let all: string[] = []
+  try {
+    all = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
+  } catch {
+    all = []
+  }
+  return [...first, ...all.filter((zone) => !first.includes(zone))]
+})()
+
+function uploadFieldMessage(field: UploadField, code: string): string {
+  if (field === 'timezone' && code === 'invalid') return t('program_panel.timezone_invalid')
+  const known = KNOWN_FIELD_ERROR_CODES.includes(code) ? code : 'generic'
+  return t(`field_errors.${known}` as MessageKey)
+}
+
+function FieldError({ id, message }: { id: string; message: string | undefined }) {
+  if (message === undefined) return null
+  return (
+    <p id={id} className="text-sm text-danger">
+      {message}
+    </p>
+  )
+}
 
 function details(error: unknown): Record<string, unknown> {
   if (!isApiError(error)) return {}
@@ -67,6 +100,8 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
   const [titleInput, setTitleInput] = useState('')
   const [timezoneInput, setTimezoneInput] = useState('')
   const [uploadNotice, setUploadNotice] = useState<Notice | null>(null)
+  /** Translated error under each upload field, from client checks or `validation_failed` / `slug_taken`. */
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<UploadField, string>>>({})
 
   // Draft and correction
   const [draft, setDraft] = useState<Program | null>(null)
@@ -91,6 +126,23 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
       setConfirmOpen(false)
     },
     onError: (error, request) => {
+      if (isApiError(error) && error.code === 'slug_taken') {
+        setFieldErrors({ slug: translateError('slug_taken') })
+        setUploadNotice(null)
+        return
+      }
+      if (isApiError(error) && error.code === 'validation_failed') {
+        const mapped = mapFieldErrors(validationFields(error.details), UPLOAD_FIELDS)
+        const next: Partial<Record<UploadField, string>> = {}
+        for (const field of UPLOAD_FIELDS) {
+          const code = mapped.byPath[field]
+          if (code !== undefined) next[field] = uploadFieldMessage(field, code)
+        }
+        setFieldErrors(next)
+        // Only fall back to the page-level message for errors no field shows.
+        setUploadNotice(mapped.unmapped > 0 || Object.keys(next).length === 0 ? requestNotice(error, request.files) : null)
+        return
+      }
       setUploadNotice(requestNotice(error, request.files))
     },
   })
@@ -179,6 +231,12 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
     }
     const title = titleInput.trim()
     const timezone = timezoneInput.trim()
+    if (timezone !== '' && !isValidTimezone(timezone)) {
+      setFieldErrors({ timezone: uploadFieldMessage('timezone', 'invalid') })
+      setUploadNotice(null)
+      return
+    }
+    setFieldErrors({})
     setUploadNotice(null)
     upload.mutate({
       slug: programSlug,
@@ -233,7 +291,7 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
               aria-describedby={`${ids}-files-hint`}
               className="min-h-11 text-base"
             />
-            <p id={`${ids}-files-hint`} className="text-sm text-gray-700">
+            <p id={`${ids}-files-hint`} className="text-sm text-fg-secondary">
               {t('program_panel.files_hint')}
             </p>
             {files.length > 0 && (
@@ -253,9 +311,15 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
               type="text"
               required
               value={slugInput}
-              onChange={(event) => setSlugInput(event.target.value)}
-              className={INPUT_CLASS}
+              onChange={(event) => {
+                setSlugInput(event.target.value)
+                setFieldErrors(({ slug: _slug, ...rest }) => rest)
+              }}
+              aria-invalid={fieldErrors.slug !== undefined}
+              aria-describedby={fieldErrors.slug !== undefined ? `${ids}-slug-error` : undefined}
+              className={`${INPUT_CLASS} font-mono`}
             />
+            <FieldError id={`${ids}-slug-error`} message={fieldErrors.slug} />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor={`${ids}-title`} className="font-medium">
@@ -265,9 +329,15 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
               id={`${ids}-title`}
               type="text"
               value={titleInput}
-              onChange={(event) => setTitleInput(event.target.value)}
+              onChange={(event) => {
+                setTitleInput(event.target.value)
+                setFieldErrors(({ title: _title, ...rest }) => rest)
+              }}
+              aria-invalid={fieldErrors.title !== undefined}
+              aria-describedby={fieldErrors.title !== undefined ? `${ids}-title-error` : undefined}
               className={INPUT_CLASS}
             />
+            <FieldError id={`${ids}-title-error`} message={fieldErrors.title} />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor={`${ids}-timezone`} className="font-medium">
@@ -277,14 +347,31 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
               id={`${ids}-timezone`}
               type="text"
               placeholder="Asia/Makassar"
+              list={`${ids}-timezones`}
+              autoComplete="off"
+              spellCheck={false}
               value={timezoneInput}
-              onChange={(event) => setTimezoneInput(event.target.value)}
-              className={INPUT_CLASS}
+              onChange={(event) => {
+                setTimezoneInput(event.target.value)
+                setFieldErrors(({ timezone: _timezone, ...rest }) => rest)
+              }}
+              aria-invalid={fieldErrors.timezone !== undefined}
+              aria-describedby={`${ids}-timezone-hint${fieldErrors.timezone !== undefined ? ` ${ids}-timezone-error` : ''}`}
+              className={`${INPUT_CLASS} font-mono`}
             />
+            <datalist id={`${ids}-timezones`}>
+              {TIMEZONE_SUGGESTIONS.map((zone) => (
+                <option key={zone} value={zone} />
+              ))}
+            </datalist>
+            <p id={`${ids}-timezone-hint`} className="text-sm text-fg-muted">
+              {t('program_panel.timezone_hint')}
+            </p>
+            <FieldError id={`${ids}-timezone-error`} message={fieldErrors.timezone} />
           </div>
           {uploadNotice !== null && <NoticeBox notice={uploadNotice} />}
           {upload.isPending && (
-            <p role="status" aria-live="polite" className="text-base text-gray-700">
+            <p role="status" aria-live="polite" className="text-base text-fg-secondary">
               {t('program_panel.uploading')}
             </p>
           )}
@@ -297,12 +384,12 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
       {draft !== null && <DraftView draft={draft} />}
 
       {confirmed !== null && (
-        <p role="status" className="rounded-md border border-green-300 bg-green-50 p-4 text-base text-green-900">
+        <p role="status" className="rounded-md border border-success/40 bg-success/10 p-4 text-base text-success">
           {t('program_panel.confirmed_success', { count: formatNumber(confirmed.reminders_scheduled) })}
         </p>
       )}
       {confirmed === null && isConfirmed && (
-        <p role="status" className="text-base text-gray-800">
+        <p role="status" className="text-base text-fg">
           {t('program_panel.confirmed_note')}
         </p>
       )}
@@ -319,9 +406,9 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
             rows={4}
             onChange={(event) => setCorrection(event.target.value)}
             aria-describedby={`${ids}-correction-hint`}
-            className="w-full rounded-md border border-gray-400 bg-white p-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="w-full rounded-md border border-line-strong bg-panel p-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
-          <p id={`${ids}-correction-hint`} className="text-sm text-gray-700">
+          <p id={`${ids}-correction-hint`} className="text-sm text-fg-secondary">
             {t('program_panel.correction_count', {
               count: correction.length,
               max: CORRECTION_MAX_LENGTH,
@@ -329,7 +416,7 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
           </p>
           {correctionNotice !== null && <NoticeBox notice={correctionNotice} />}
           {correct.isPending && (
-            <p role="status" aria-live="polite" className="text-base text-gray-700">
+            <p role="status" aria-live="polite" className="text-base text-fg-secondary">
               {t('program_panel.correction_pending')}
             </p>
           )}
@@ -390,7 +477,7 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
 
 function NoticeBox({ notice }: { notice: Notice }) {
   return (
-    <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-base text-red-900">
+    <div role="alert" className="rounded-md border border-danger/30 bg-danger/10 p-4 text-base text-danger">
       <p>{notice.text}</p>
       {notice.fileName != null && notice.fileName !== '' && (
         <p>{t('program_panel.error_file', { name: notice.fileName })}</p>
@@ -399,7 +486,7 @@ function NoticeBox({ notice }: { notice: Notice }) {
   )
 }
 
-const HIGHLIGHT_CLASS = 'border-amber-500 bg-amber-50'
+const HIGHLIGHT_CLASS = 'border-warning/60 bg-warning/10'
 
 function DraftView({ draft }: { draft: Program }) {
   const ids = useId()
@@ -436,7 +523,7 @@ function DraftView({ draft }: { draft: Program }) {
                 className={`rounded-md border p-3 ${HIGHLIGHT_CLASS}`}
               >
                 <p>{t(warningMessageKey(warning.code))}</p>
-                <p className="text-sm text-gray-700">
+                <p className="text-sm text-fg-secondary">
                   {t('program_panel.warning_path', { path: warning.path })}
                 </p>
               </li>
@@ -455,7 +542,7 @@ function DraftView({ draft }: { draft: Program }) {
               data-phase-index={phaseIndex}
               data-highlighted={phaseFlagged ? 'true' : undefined}
               aria-describedby={describedBy(phaseWarnings)}
-              className={`flex flex-col gap-2 rounded-md border p-3 ${phaseFlagged ? HIGHLIGHT_CLASS : 'border-gray-300'}`}
+              className={`flex flex-col gap-2 rounded-md border p-3 ${phaseFlagged ? HIGHLIGHT_CLASS : 'border-line'}`}
             >
               <p className="font-semibold">{phase.title}</p>
               <p className="text-sm">
@@ -464,7 +551,7 @@ function DraftView({ draft }: { draft: Program }) {
                   end: formatDate(phase.end_date, draft.timezone),
                 })}
               </p>
-              {phaseFlagged && <p className="text-sm font-medium text-amber-900">{t('program_panel.warning_flag')}</p>}
+              {phaseFlagged && <p className="text-sm font-medium text-warning">{t('program_panel.warning_flag')}</p>}
               {phase.sessions.length === 0 ? (
                 <p className="text-sm">{t('program_panel.no_sessions')}</p>
               ) : (
@@ -478,7 +565,7 @@ function DraftView({ draft }: { draft: Program }) {
                         data-session-index={sessionIndex}
                         data-highlighted={flagged ? 'true' : undefined}
                         aria-describedby={describedBy(sessionWarnings)}
-                        className={`rounded-md border p-2 ${flagged ? HIGHLIGHT_CLASS : 'border-gray-200'}`}
+                        className={`rounded-md border p-2 ${flagged ? HIGHLIGHT_CLASS : 'border-line'}`}
                       >
                         <p className="font-medium">{session.title}</p>
                         <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
@@ -492,7 +579,7 @@ function DraftView({ draft }: { draft: Program }) {
                           <dd>{session.location}</dd>
                         </dl>
                         {flagged && (
-                          <p className="text-sm font-medium text-amber-900">{t('program_panel.warning_flag')}</p>
+                          <p className="text-sm font-medium text-warning">{t('program_panel.warning_flag')}</p>
                         )}
                       </li>
                     )

@@ -189,6 +189,8 @@ describe('GET /crew failure and retry (Requirement 1.7)', () => {
       ),
       // The Announcement_Feed loads this too; an empty list adds no alert or retry button.
       http.get(`${ALPHA}/events/demo/announcements`, () => HttpResponse.json({ announcements: [] })),
+      // The crew is `kind: 'series'`, so SeriesOccurrences loads this; `not_found` has no retry button.
+      http.get(`${ALPHA}/series/demo`, () => HttpResponse.json({ error: { code: 'not_found' } }, { status: 404 })),
     )
     renderAt('/alpha/e/demo')
 

@@ -75,7 +75,7 @@ export default function QuestionInbox({ slug }: { slug: string }) {
     const questions = query.data?.questions ?? []
     body =
       questions.length === 0 ? (
-        <p className="text-base text-gray-700">{t('inbox.empty')}</p>
+        <p className="text-base text-fg-secondary">{t('inbox.empty')}</p>
       ) : (
         <ul className="flex flex-col gap-4">
           {questions.map((question) => (
@@ -94,12 +94,12 @@ export default function QuestionInbox({ slug }: { slug: string }) {
       </h3>
       <div role="status" aria-live="polite">
         {notice?.kind === 'sent' && (
-          <p className="rounded-md border border-green-200 bg-green-50 p-3 text-base text-green-900">
+          <p className="rounded-md border border-success/30 bg-success/10 p-3 text-base text-success">
             {t('inbox.sent')}
           </p>
         )}
         {notice?.kind === 'already_answered' && (
-          <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-base text-amber-900">
+          <p className="rounded-md border border-warning/30 bg-warning/10 p-3 text-base text-warning">
             {translateError('question_already_answered')}
           </p>
         )}
@@ -110,7 +110,7 @@ export default function QuestionInbox({ slug }: { slug: string }) {
 }
 
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 self-start rounded-md border-2 border-gray-800 bg-white px-4 text-base font-semibold text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-h-11 min-w-11 self-start rounded-md border-2 border-fg bg-panel px-4 text-base font-semibold text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 
 type QuestionItemProps = {
   slug: string
@@ -175,10 +175,10 @@ function QuestionItem({ slug, question, onNotice }: QuestionItemProps) {
       : null
 
   return (
-    <article className="flex flex-col gap-3 rounded-md border border-gray-300 bg-white p-4">
+    <article className="flex flex-col gap-3 rounded-md border border-line bg-panel p-4">
       {/* `q` is attendee text: rendered as a plain text node, never as HTML (Requirement 11.3). */}
       <p className="whitespace-pre-wrap break-words text-base">{question.q}</p>
-      <p className="text-sm text-gray-700">
+      <p className="text-sm text-fg-secondary">
         {t('inbox.asked_at')}{' '}
         <time dateTime={question.asked_at}>{formatDateTime(question.asked_at, viewerTimeZone())}</time>
       </p>
@@ -192,7 +192,7 @@ function QuestionItem({ slug, question, onNotice }: QuestionItemProps) {
           onCancel={() => setConfirming(false)}
         >
           <p>{t('inbox.confirm_body')}</p>
-          <p className="mt-2 whitespace-pre-wrap break-words rounded-md bg-gray-50 p-3">{answer}</p>
+          <p className="mt-2 whitespace-pre-wrap break-words rounded-md bg-card p-3">{answer}</p>
         </ConfirmStep>
       ) : (
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3">
@@ -210,13 +210,13 @@ function QuestionItem({ slug, question, onNotice }: QuestionItemProps) {
             aria-invalid={shownProblem !== null}
             aria-describedby={shownProblem !== null ? `${hintId} ${problemId}` : hintId}
             disabled={mutation.isPending}
-            className="w-full rounded-md border border-gray-400 p-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="w-full rounded-md border border-line-strong p-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
-          <p id={hintId} className="text-sm text-gray-700">
+          <p id={hintId} className="text-sm text-fg-secondary">
             {t('inbox.answer_hint', { count: length, max: ANSWER_MAX_LENGTH })}
           </p>
           {shownProblem !== null && (
-            <p id={problemId} role="alert" className="text-sm text-red-800">
+            <p id={problemId} role="alert" className="text-sm text-danger">
               {t(shownProblem === 'empty' ? 'inbox.answer_empty' : 'inbox.answer_too_long', {
                 max: ANSWER_MAX_LENGTH,
               })}

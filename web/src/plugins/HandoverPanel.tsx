@@ -39,7 +39,7 @@ export default function HandoverPanel({ slug }: { slug: string }) {
       )}
       {handover.data && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-gray-700">{t('handover.generated_at', { date: handover.data.generated_at })}</p>
+          <p className="text-sm text-fg-secondary">{t('handover.generated_at', { date: handover.data.generated_at })}</p>
           <div className="[&_h1]:text-2xl [&_h1]:font-bold [&_h2]:mt-3 [&_h2]:text-lg [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:pl-6">
             <Markdown skipHtml>{handover.data.content}</Markdown>
           </div>

@@ -34,7 +34,7 @@ export function LanguageSwitcher({ crew = null, className }: LanguageSwitcherPro
         id={selectId}
         value={locale}
         onChange={(event) => setLocale(event.target.value)}
-        className="min-h-11 min-w-11 rounded-md border border-gray-300 bg-white px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        className="min-h-11 min-w-11 rounded-md border border-line bg-panel px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         {options.map((option) => (
           <option key={option} value={option} lang={option}>

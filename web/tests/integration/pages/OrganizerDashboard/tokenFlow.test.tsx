@@ -57,6 +57,21 @@ beforeEach(() => {
   for (const { spy } of consoleSpies) spy.mockClear()
   server.use(
     http.get(`${BASE}/crew`, () => HttpResponse.json(config)),
+    // The dashboard's "Today" column reads the public timeline.
+    http.get(`${BASE}/events/demo/today`, () =>
+      HttpResponse.json({
+        slug: 'demo',
+        kind: 'series',
+        title: 'Demo',
+        timezone: 'Asia/Makassar',
+        date: '2027-01-16',
+        now: '2027-01-16T09:00:00+08:00',
+        status: 'none',
+        sessions: [],
+        delay: null,
+        next_date: null,
+      }),
+    ),
     http.get(`${BASE}/events/demo/questions`, ({ request }) => {
       seen.push({ path: new URL(request.url).pathname, token: request.headers.get('X-Organizer-Token') })
       return HttpResponse.json({ questions: [] })

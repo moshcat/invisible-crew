@@ -54,7 +54,7 @@ export default function CheckinPanel({ slug }: { slug: string }) {
         <div className="flex flex-col gap-2">
           <ErrorState code={code} />
           {nextDate !== null && (
-            <p className="text-base text-gray-700">{t('timeline.next_date', { date: formatDate(nextDate) })}</p>
+            <p className="text-base text-fg-secondary">{t('timeline.next_date', { date: formatDate(nextDate) })}</p>
           )}
         </div>
       ) : (
@@ -63,10 +63,10 @@ export default function CheckinPanel({ slug }: { slug: string }) {
   } else {
     const { code, opens_at, closes_at } = query.data
     body = (
-      <div className="flex flex-col gap-4 rounded-md border border-gray-300 bg-white p-4">
+      <div className="flex flex-col gap-4 rounded-md border border-line bg-panel p-4">
         <div className="flex flex-col gap-1">
           <p className="text-base font-medium">{t('checkin.code_label')}</p>
-          <p data-testid="checkin-code" className="font-mono text-6xl font-bold tracking-widest text-gray-900">
+          <p data-testid="checkin-code" className="font-mono text-6xl font-bold tracking-widest text-fg">
             {code}
           </p>
         </div>
@@ -93,7 +93,7 @@ export default function CheckinPanel({ slug }: { slug: string }) {
       <h3 id={headingId} className="text-lg font-semibold">
         {t('checkin.heading')}
       </h3>
-      <p className="text-base text-gray-700">{t('checkin.intro')}</p>
+      <p className="text-base text-fg-secondary">{t('checkin.intro')}</p>
       {body}
     </section>
   )

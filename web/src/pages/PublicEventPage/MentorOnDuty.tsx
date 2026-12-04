@@ -19,7 +19,7 @@ export default function MentorOnDuty({ date, roster }: MentorOnDutyProps) {
 
   if (assignment.member_id === null) {
     return (
-      <p data-on-duty="none" className="text-sm font-medium text-amber-900">
+      <p data-on-duty="none" className="mt-1 border-t border-line pt-2 text-sm font-medium text-warning">
         {t('roster_duty.none_available', { role: roster.role })}
       </p>
     )
@@ -28,9 +28,18 @@ export default function MentorOnDuty({ date, roster }: MentorOnDutyProps) {
   const member = roster.members.find((m) => m.id === assignment.member_id)
   const name = member?.name ?? assignment.member_id
   return (
-    <p data-on-duty={assignment.member_id} className="text-sm break-words">
+    <p
+      data-on-duty={assignment.member_id}
+      className="mt-1 flex items-center gap-2 border-t border-line pt-2 text-sm break-words text-fg-secondary"
+    >
+      <span
+        aria-hidden="true"
+        className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent/20 font-display text-xs font-semibold text-link"
+      >
+        {Array.from(name)[0]?.toLocaleUpperCase() ?? ''}
+      </span>
       {t('roster_duty.on_duty', { role: roster.role, name })}
-      {assignment.swapped && <span className="text-gray-600"> ({t('roster_duty.swapped')})</span>}
+      {assignment.swapped && <span className="text-fg-muted"> ({t('roster_duty.swapped')})</span>}
     </p>
   )
 }

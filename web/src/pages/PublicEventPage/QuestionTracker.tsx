@@ -80,9 +80,9 @@ function TrackedQuestion({ id, number, onNotFound }: TrackedQuestionProps) {
   return (
     <li
       data-question-id={id}
-      className="flex min-w-0 flex-col gap-2 rounded-md border border-gray-200 bg-white p-3 text-gray-900"
+      className="flex min-w-0 flex-col gap-2 rounded-md border border-line bg-panel p-3 text-fg"
     >
-      <p className="text-sm font-medium text-gray-600">{t('question_tracker.item_label', { number })}</p>
+      <p className="text-sm font-medium text-fg-muted">{t('question_tracker.item_label', { number })}</p>
       {data === undefined ? (
         query.isError ? (
           <ErrorState error={error} onRetry={() => void query.refetch()} />
@@ -94,19 +94,19 @@ function TrackedQuestion({ id, number, onNotFound }: TrackedQuestionProps) {
           {query.isRefetchError && data.status === 'pending' && (
             <p
               role="status"
-              className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+              className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning"
             >
               {t('question_tracker.stale')}
             </p>
           )}
           {data.status === 'answered' && data.answer !== null ? (
             <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium text-green-800">{t('question_tracker.answered')}</p>
+              <p className="text-sm font-medium text-success">{t('question_tracker.answered')}</p>
               {/* Organizer text: plain text only, never translated (Requirements 7.7, 7.12). */}
               <p className="text-base break-words whitespace-pre-line">{data.answer}</p>
             </div>
           ) : (
-            <p role="status" className="text-base text-gray-700">
+            <p role="status" className="text-base text-fg-secondary">
               {t('question_tracker.pending')}
             </p>
           )}

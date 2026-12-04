@@ -169,7 +169,10 @@ const publicCases = handled.filter((e) => authOf.get(key(e)) === 'Public')
 
 describe('organizer token checks', () => {
   it('covers every organizer endpoint the Mock_Layer serves', () => {
-    expect(organizerCases.length).toBe(2 * 11)
+    // Every `Organizer` endpoint of the docs/api.md index, on both crews.
+    const organizerInIndex = [...authOf.values()].filter((auth) => auth === 'Organizer').length
+    expect(organizerInIndex).toBeGreaterThan(0)
+    expect(organizerCases.length).toBe(2 * organizerInIndex)
   })
 
   it.each(organizerCases.map((e) => [e.baseUrl, key(e), e] as const))(

@@ -1,1 +1,167 @@
+/* Design tokens: modeled on the public kiro.dev visual reference (unofficial).
+   No Kiro logo, wordmark or AWS Diatype fonts; OFL substitutes are used instead:
+   Geist (body), Sometype Mono (display), Fragment Mono (code).
+   Dark is the default; light applies when the system prefers it. */
+@import "@fontsource-variable/geist";
+@import "@fontsource/sometype-mono/400.css";
+@import "@fontsource/sometype-mono/500.css";
+@import "@fontsource/sometype-mono/700.css";
+@import "@fontsource/fragment-mono/400.css";
 @import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --surface-page: #000000;
+  --surface-raised: #19161d;
+  --surface-card: #29242f;
+  --surface-panel: #19161d;
+  --surface-sunken: #352f3d;
+  --code-bg: #211d25;
+  --surface-showcase: #c59eff;
+  --on-showcase: #471d86;
+
+  --text-primary: #fafafa;
+  --text-secondary: #c1bec6;
+  --text-muted: #a1a1aa;
+  --text-link: #a66eff;
+  --text-link-hover: #c6a0ff;
+
+  --border-subtle: #352f3d;
+  --border-strong: #938f9b;
+  --border-focus: #9650ff;
+
+  --accent: #9147ff;
+  --accent-hover: #8728e6;
+  --on-accent: #ffffff;
+
+  --status-info: #69a0f6;
+  --status-success: #66df80;
+  --status-warning: #f0cf33;
+  --status-danger: #ff7a88;
+  --status-tip: #c6a0ff;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --surface-page: #f2f1f4;
+    --surface-raised: #eae8ed;
+    --surface-card: #f2f1f4;
+    --surface-panel: #ffffff;
+    --surface-sunken: #dbd9de;
+    --code-bg: #ffffff;
+    --surface-showcase: #d9c2ff;
+    --on-showcase: #471d86;
+
+    --text-primary: #352f3d;
+    --text-secondary: #4a464e;
+    --text-muted: #5e5966;
+    --text-link: #7138cc;
+    --text-link-hover: #6432b3;
+
+    --border-subtle: #c1bec6;
+    --border-strong: #4a464e;
+    --border-focus: #9046ff;
+
+    --accent: #7138cc;
+    --accent-hover: #6432b3;
+    --on-accent: #ffffff;
+
+    --status-info: #0c58d3;
+    --status-success: #1a7b49;
+    --status-warning: #826c00;
+    --status-danger: #c10e26;
+    --status-tip: #8728e6;
+  }
+}
+
+@theme inline {
+  --color-page: var(--surface-page);
+  --color-raised: var(--surface-raised);
+  --color-card: var(--surface-card);
+  --color-panel: var(--surface-panel);
+  --color-sunken: var(--surface-sunken);
+  --color-code: var(--code-bg);
+  --color-showcase: var(--surface-showcase);
+  --color-on-showcase: var(--on-showcase);
+
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+  --color-link: var(--text-link);
+  --color-link-hover: var(--text-link-hover);
+
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-focus: var(--border-focus);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+
+  --color-info: var(--status-info);
+  --color-success: var(--status-success);
+  --color-warning: var(--status-warning);
+  --color-danger: var(--status-danger);
+  --color-tip: var(--status-tip);
+}
+
+@theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sometype Mono", ui-monospace, monospace;
+  --font-mono: "Fragment Mono", ui-monospace, monospace;
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-page);
+  }
+  body {
+    background-color: var(--color-page);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.03em;
+    color: var(--color-fg);
+  }
+  button,
+  select {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+  }
+  a {
+    color: var(--color-link);
+  }
+  a:hover {
+    color: var(--color-link-hover);
+  }
+  ::selection {
+    background-color: color-mix(in oklab, var(--color-accent) 40%, transparent);
+  }
+  input,
+  textarea,
+  select {
+    color: var(--color-fg);
+  }
+  ::placeholder {
+    color: var(--color-fg-muted);
+  }
+}

@@ -27,7 +27,7 @@ export default function ErrorState({ code, error, vars, onRetry, className }: Er
     <div
       role="alert"
       className={[
-        'flex flex-col gap-3 rounded-md border border-red-200 bg-red-50 p-4 text-base text-red-900',
+        'flex flex-col gap-3 rounded-md border border-danger/30 bg-danger/10 p-4 text-base text-danger',
         className,
       ]
         .filter(Boolean)
@@ -38,7 +38,7 @@ export default function ErrorState({ code, error, vars, onRetry, className }: Er
         <button
           type="button"
           onClick={onRetry}
-          className="min-h-11 min-w-11 self-start rounded-md border border-red-700 bg-white px-4 text-base font-medium text-red-800 hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          className="min-h-11 min-w-11 self-start rounded-md border border-danger bg-panel px-4 text-base font-medium text-danger hover:bg-danger/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
         >
           {t('common.retry')}
         </button>

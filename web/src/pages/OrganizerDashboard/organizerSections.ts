@@ -6,6 +6,7 @@
 // are rendered after these sections by `renderPlugins` (task 13.3).
 
 import type { CrewConfig } from '../../lib/api/contractTypes.ts'
+import { isFeatureEnabled } from '../../lib/features.ts'
 
 export type OrganizerSectionId = 'delay' | 'questions' | 'series' | 'program' | 'checkin' | 'recap' | 'promos'
 
@@ -25,13 +26,15 @@ export const ORGANIZER_SECTION_RULES: readonly SectionRule[] = [
   // Question_Inbox, shown when the role `concierge` is enabled.
   { id: 'questions', when: (c) => c.roles.includes('concierge') },
   // Series_Panel for series crews, Program_Panel for program crews.
+  // The backend has no program upload yet, so Program_Panel waits for `program_upload`.
   { id: 'series', when: (c) => c.kind === 'series' },
-  { id: 'program', when: (c) => c.kind === 'program' },
-  // Check-in panel for program crews; Recap_Panel for the `archivist` role.
-  { id: 'checkin', when: (c) => c.kind === 'program' },
+  { id: 'program', when: (c) => c.kind === 'program' && isFeatureEnabled('program_upload') },
+  // Check-in panel for program crews (backend endpoint pending: `checkin`); Recap_Panel for the `archivist` role.
+  { id: 'checkin', when: (c) => c.kind === 'program' && isFeatureEnabled('checkin') },
   { id: 'recap', when: (c) => c.roles.includes('archivist') },
-  // Promos panel for the promoter role. When promos is listed, the plugin slot renders it instead.
-  { id: 'promos', when: (c) => c.roles.includes('promoter') && !hasPlugin(c, 'promos') },
+  // Promos panel for the promoter role (backend endpoint pending: `promos`).
+  // When promos is listed, the plugin slot renders it instead.
+  { id: 'promos', when: (c) => c.roles.includes('promoter') && !hasPlugin(c, 'promos') && isFeatureEnabled('promos') },
 ]
 
 /** The section ids to show for `config`, in display order. */

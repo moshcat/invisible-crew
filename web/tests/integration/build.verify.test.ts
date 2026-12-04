@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { build } from 'vite'
@@ -8,6 +8,9 @@ import { build } from 'vite'
 
 const ROOT = resolve(import.meta.dirname, '../..')
 const OUT = resolve(ROOT, 'dist-test')
+// An empty env directory, so a developer's `.env.local` (e.g. VITE_USE_MOCK=1)
+// cannot leak into this production build.
+const ENV_DIR = resolve(ROOT, 'dist-test-env')
 
 function listFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -22,8 +25,11 @@ describe('production build without VITE_USE_MOCK', () => {
   beforeAll(async () => {
     delete process.env.VITE_USE_MOCK
     rmSync(OUT, { recursive: true, force: true })
+    rmSync(ENV_DIR, { recursive: true, force: true })
+    mkdirSync(ENV_DIR, { recursive: true })
     await build({
       root: ROOT,
+      envDir: ENV_DIR,
       logLevel: 'silent',
       mode: 'production',
       build: { outDir: OUT, emptyOutDir: true },
@@ -33,6 +39,7 @@ describe('production build without VITE_USE_MOCK', () => {
 
   afterAll(() => {
     rmSync(OUT, { recursive: true, force: true })
+    rmSync(ENV_DIR, { recursive: true, force: true })
   })
 
   it('copies _redirects into the output', () => {

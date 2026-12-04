@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import ConfirmStep from '../components/ConfirmStep.tsx'
 import ErrorState from '../components/ErrorState.tsx'
+import Icon from '../components/Icon.tsx'
 import LoadingState from '../components/LoadingState.tsx'
 import { t, useLocale, type MessageKey } from '../i18n/index.ts'
 import { isApiError } from '../lib/api/apiClient.ts'
@@ -74,15 +75,25 @@ function toDraft(members: RosterMember[]): RosterDraftMember[] {
 }
 
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 rounded-md border-2 border-gray-800 bg-white px-4 text-base font-semibold text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-line-strong bg-transparent px-4 text-sm font-medium text-fg hover:border-accent hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:opacity-60'
+const PRIMARY_BUTTON_CLASS =
+  'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-accent bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:opacity-60'
 const INPUT_CLASS =
-  'min-h-11 w-full rounded-md border border-gray-500 bg-white px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600'
+  'min-h-11 w-full min-w-0 rounded-sm border border-line bg-code px-3 text-sm text-fg focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-[invalid=true]:border-danger'
+/** Columns of a member row from `md:`: id | name | unavailable dates | turns | remove. */
+const MEMBER_GRID = 'md:grid md:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1.3fr)_3.5rem_2.75rem] md:items-start md:gap-2'
 
 type RosterPanelProps = {
   /** Plugin config from `crew.yaml` (`role` is optional). */
   config: Record<string, unknown>
   /** Series slug of the page. When missing, the Organizer types it. */
   slug?: string
+  /**
+   * Shows the member editor and the swap form. Defaults to `true`; the
+   * Plugin_Registry passes `false` while the backend has no roster
+   * edit/swap endpoints, which leaves a read-only view.
+   */
+  editable?: boolean
 }
 
 /**
@@ -90,7 +101,7 @@ type RosterPanelProps = {
  * assignments and counts; saves the roster and swaps two dates, each only after
  * an explicit yes in the Confirm_Step.
  */
-export default function RosterPanel({ config, slug: slugProp }: RosterPanelProps) {
+export default function RosterPanel({ config, slug: slugProp, editable = true }: RosterPanelProps) {
   useLocale()
   const configSlug = typeof config.slug === 'string' ? config.slug : ''
   const [slugInput, setSlugInput] = useState('')
@@ -98,7 +109,8 @@ export default function RosterPanel({ config, slug: slugProp }: RosterPanelProps
   const slugId = useId()
   return (
     <section aria-label={t('roster_panel.heading')} className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">{t('roster_panel.heading')}</h2>
+      {/* The dashboard header already shows the panel title; keep the heading for screen readers. */}
+      <h2 className="sr-only">{t('roster_panel.heading')}</h2>
       {slugProp === undefined && configSlug === '' && (
         <div className="flex flex-col gap-1">
           <label htmlFor={slugId} className="font-medium">
@@ -115,13 +127,18 @@ export default function RosterPanel({ config, slug: slugProp }: RosterPanelProps
       {slug === '' ? (
         <p>{t('roster_panel.slug_required')}</p>
       ) : (
-        <RosterBody key={slug} slug={slug} configRole={typeof config.role === 'string' ? config.role : ''} />
+        <RosterBody
+          key={slug}
+          slug={slug}
+          configRole={typeof config.role === 'string' ? config.role : ''}
+          editable={editable}
+        />
       )}
     </section>
   )
 }
 
-function RosterBody({ slug, configRole }: { slug: string; configRole: string }) {
+function RosterBody({ slug, configRole, editable }: { slug: string; configRole: string; editable: boolean }) {
   useLocale()
   const ctx = useApiContext()
   const queryClient = useQueryClient()
@@ -213,7 +230,7 @@ function RosterBody({ slug, configRole }: { slug: string; configRole: string }) 
   const renderMutationError = (error: unknown, fallbackCodes: readonly string[]) => {
     if (error === null || error === undefined) return null
     const named = memberUnavailableMessage(error)
-    if (named !== null) return <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-900">{named}</p>
+    if (named !== null) return <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 p-3 text-danger">{named}</p>
     if (isApiError(error) && error.code === 'validation_failed') {
       const unmapped = serverFields?.unmapped ?? 0
       return unmapped > 0 ? <ErrorState code="validation_failed" /> : null
@@ -230,39 +247,130 @@ function RosterBody({ slug, configRole }: { slug: string; configRole: string }) 
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {notice !== null && (
-        <p role="status" className="rounded-md border border-green-300 bg-green-50 p-3 text-green-900">
+        <p role="status" className="rounded-md border border-success/40 bg-success/10 px-3 py-2 text-sm text-success">
           {t(notice === 'saved' ? 'roster_panel.saved' : 'roster_panel.swapped')}
         </p>
       )}
-      <p>{t('roster_panel.role', { role })}</p>
-      <p role="status">{data.balanced ? t('roster_panel.balanced') : t('roster_panel.not_balanced')}</p>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-link">
+          {t('roster_panel.role', { role })}
+        </span>
+        <span
+          role="status"
+          className={`rounded-full border px-2.5 py-0.5 ${
+            data.balanced ? 'border-success/40 bg-success/10 text-success' : 'border-warning/40 bg-warning/10 text-warning'
+          }`}
+        >
+          {data.balanced ? t('roster_panel.balanced') : t('roster_panel.not_balanced')}
+        </span>
+      </div>
 
-      <div className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold">{t('roster_panel.members_heading')}</h3>
-        {members.length === 0 && <p>{t('errors.roster_empty')}</p>}
-        {fieldError('members') && <p role="alert" className="text-red-800">{fieldError('members')}</p>}
-        <ul className="flex flex-col gap-4">
-          {members.map((m, index) => (
-            <li key={index} className="flex flex-col gap-2 rounded-md border border-gray-300 p-3">
-              <MemberField label={t('roster_panel.member_id')} value={m.id} error={fieldError(`members.${index}.id`)} onChange={(v) => updateMember(index, { id: v })} />
-              <MemberField label={t('roster_panel.member_name')} value={m.name} error={fieldError(`members.${index}.name`)} onChange={(v) => updateMember(index, { name: v })} />
-              <MemberField label={t('roster_panel.member_unavailable_dates')} value={m.unavailable} error={fieldError(`members.${index}.unavailable`)} onChange={(v) => updateMember(index, { unavailable: v })} />
-              <p className="text-sm text-gray-700">
-                {t('roster_panel.count', { count: data.counts[m.id] ?? 0 })}
-              </p>
-              <button type="button" className={BUTTON_CLASS} onClick={() => { setNotice(null); setDraft(members.filter((_, i) => i !== index)) }}>
-                {t('roster_panel.remove_member')}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="flex flex-wrap gap-3">
-          <button type="button" className={BUTTON_CLASS} onClick={() => { setNotice(null); setDraft([...members, { id: '', name: '', unavailable: '' }]) }}>
+      <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start">
+      {!editable ? (
+        <div className="flex min-w-0 flex-col gap-3">
+          <h3 className="font-display text-base font-semibold">{t('roster_panel.members_heading')}</h3>
+          {data.members.length === 0 ? (
+            <p className="text-sm text-fg-secondary">{t('errors.roster_empty')}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-md border border-line bg-code text-sm">
+              {data.members.map((member) => (
+                <li key={member.id} data-member-id={member.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2">
+                  <span className="min-w-0 break-words text-fg">{member.name}</span>
+                  <span className="text-fg-secondary">{t('roster_panel.count', { count: data.counts[member.id] ?? 0 })}</span>
+                  {member.unavailable.length > 0 && (
+                    <span className="w-full font-mono text-xs text-fg-muted">
+                      {t('roster_panel.member_unavailable_dates')}: {member.unavailable.join(', ')}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (
+      <div className="flex min-w-0 flex-col gap-3">
+        <h3 className="font-display text-base font-semibold">{t('roster_panel.members_heading')}</h3>
+        {members.length === 0 && <p className="text-sm text-fg-secondary">{t('errors.roster_empty')}</p>}
+        {fieldError('members') && <p role="alert" className="text-sm text-danger">{fieldError('members')}</p>}
+        <div className="overflow-hidden rounded-md border border-line bg-code">
+          {members.length > 0 && (
+            <div
+              aria-hidden="true"
+              className={`hidden border-b border-line px-3 py-2 text-xs font-medium text-fg-muted ${MEMBER_GRID}`}
+            >
+              <span>{t('roster_panel.member_id')}</span>
+              <span>{t('roster_panel.member_name')}</span>
+              <span>{t('roster_panel.member_unavailable_dates')}</span>
+              <span className="text-right">#</span>
+              <span />
+            </div>
+          )}
+          <ul className="flex flex-col divide-y divide-line">
+            {members.map((m, index) => (
+              <li key={index} className={`flex flex-col gap-2 px-3 py-3 md:py-2 ${MEMBER_GRID}`}>
+                <MemberField
+                  label={t('roster_panel.member_id')}
+                  value={m.id}
+                  mono
+                  error={fieldError(`members.${index}.id`)}
+                  onChange={(v) => updateMember(index, { id: v })}
+                />
+                <MemberField
+                  label={t('roster_panel.member_name')}
+                  value={m.name}
+                  error={fieldError(`members.${index}.name`)}
+                  onChange={(v) => updateMember(index, { name: v })}
+                />
+                <MemberField
+                  label={t('roster_panel.member_unavailable_dates')}
+                  value={m.unavailable}
+                  mono
+                  placeholder="YYYY-MM-DD"
+                  error={fieldError(`members.${index}.unavailable`)}
+                  onChange={(v) => updateMember(index, { unavailable: v })}
+                />
+                <div className="flex items-center justify-between gap-2 md:contents">
+                  <p
+                    title={t('roster_panel.count', { count: data.counts[m.id] ?? 0 })}
+                    className="text-sm text-fg-secondary md:flex md:min-h-11 md:items-center md:justify-end md:font-mono"
+                  >
+                    <span className="md:sr-only">{t('roster_panel.count', { count: data.counts[m.id] ?? 0 })}</span>
+                    <span aria-hidden="true" className="hidden md:inline">
+                      {data.counts[m.id] ?? 0}
+                    </span>
+                  </p>
+                  <button
+                    type="button"
+                    aria-label={t('roster_panel.remove_member')}
+                    title={t('roster_panel.remove_member')}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm text-fg-muted hover:bg-danger/10 hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                    onClick={() => {
+                      setNotice(null)
+                      setDraft(members.filter((_, i) => i !== index))
+                    }}
+                  >
+                    <Icon name="close" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={BUTTON_CLASS}
+            onClick={() => {
+              setNotice(null)
+              setDraft([...members, { id: '', name: '', unavailable: '' }])
+            }}
+          >
+            <span aria-hidden="true">+</span>
             {t('roster_panel.add_member')}
           </button>
-          <button type="button" className={BUTTON_CLASS} onClick={onSave} disabled={saveMutation.isPending}>
+          <button type="button" className={PRIMARY_BUTTON_CLASS} onClick={onSave} disabled={saveMutation.isPending}>
             {t('roster_panel.save')}
           </button>
         </div>
@@ -278,22 +386,32 @@ function RosterBody({ slug, configRole }: { slug: string; configRole: string }) 
         )}
         {renderMutationError(saveMutation.error, ['save'])}
       </div>
+      )}
 
-      <div className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold">{t('roster_panel.assignments_heading')}</h3>
-        <ul className="flex flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-3">
+        <h3 className="font-display text-base font-semibold">{t('roster_panel.assignments_heading')}</h3>
+        <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-md border border-line bg-code text-sm">
           {data.assignments.map((a) => (
-            <li key={a.date}>
-              {a.date}: {nameOf(a.member_id) ?? t('roster_panel.none_available', { role })}
-              {a.swapped ? ` (${t('roster_duty.swapped')})` : ''}
+            <li key={a.date} className="flex items-center justify-between gap-2 px-3 py-2">
+              <span className="font-mono text-xs text-fg-muted">{a.date}</span>
+              <span className={`min-w-0 truncate text-right ${a.member_id === null ? 'text-warning' : 'text-fg'}`}>
+                {nameOf(a.member_id) ?? t('roster_panel.none_available', { role })}
+                {a.swapped && (
+                  <span className="ml-1.5 rounded-full border border-info/40 bg-info/10 px-1.5 text-xs text-info">
+                    {t('roster_duty.swapped')}
+                  </span>
+                )}
+              </span>
             </li>
           ))}
         </ul>
-        {dates.length >= 2 && (
-          <div className="flex flex-col gap-2">
-            <h3 className="text-lg font-semibold">{t('roster_panel.swap_heading')}</h3>
-            <DateSelect label={t('roster_panel.swap_date_a')} value={swapA} dates={dates} onChange={(v) => { setNotice(null); setSwapA(v) }} />
-            <DateSelect label={t('roster_panel.swap_date_b')} value={swapB} dates={dates} onChange={(v) => { setNotice(null); setSwapB(v) }} />
+        {editable && dates.length >= 2 && (
+          <div className="flex flex-col gap-2 rounded-md border border-line bg-code p-3">
+            <h3 className="font-display text-sm font-semibold">{t('roster_panel.swap_heading')}</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <DateSelect label={t('roster_panel.swap_date_a')} value={swapA} dates={dates} onChange={(v) => { setNotice(null); setSwapA(v) }} />
+              <DateSelect label={t('roster_panel.swap_date_b')} value={swapB} dates={dates} onChange={(v) => { setNotice(null); setSwapB(v) }} />
+            </div>
             <div>
               <button
                 type="button"
@@ -318,28 +436,40 @@ function RosterBody({ slug, configRole }: { slug: string; configRole: string }) 
           </div>
         )}
       </div>
+      </div>
     </div>
   )
 }
 
-function MemberField({ label, value, error, onChange }: { label: string; value: string; error?: string; onChange: (value: string) => void }) {
+type MemberFieldProps = {
+  label: string
+  value: string
+  error?: string
+  mono?: boolean
+  placeholder?: string
+  onChange: (value: string) => void
+}
+
+/** One input of a member row. From `md:` the label is visually hidden; the column header names it. */
+function MemberField({ label, value, error, mono = false, placeholder, onChange }: MemberFieldProps) {
   const id = useId()
   const errId = useId()
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+    <div className="flex min-w-0 flex-col gap-1">
+      <label htmlFor={id} className="text-xs font-medium text-fg-muted md:sr-only">
         {label}
       </label>
       <input
         id={id}
-        className={INPUT_CLASS}
+        className={`${INPUT_CLASS} ${mono ? 'font-mono' : ''}`}
+        placeholder={placeholder}
         value={value}
         aria-invalid={error !== undefined}
         aria-describedby={error !== undefined ? errId : undefined}
         onChange={(e) => onChange(e.target.value)}
       />
       {error !== undefined && (
-        <p id={errId} className="text-sm text-red-800">
+        <p id={errId} className="text-xs text-danger">
           {error}
         </p>
       )}
@@ -350,11 +480,11 @@ function MemberField({ label, value, error, onChange }: { label: string; value: 
 function DateSelect({ label, value, dates, onChange }: { label: string; value: string; dates: string[]; onChange: (value: string) => void }) {
   const id = useId()
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+    <div className="flex min-w-0 flex-col gap-1">
+      <label htmlFor={id} className="text-xs font-medium text-fg-muted">
         {label}
       </label>
-      <select id={id} className={INPUT_CLASS} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} className={`${INPUT_CLASS} font-mono`} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="" />
         {dates.map((d) => (
           <option key={d} value={d}>

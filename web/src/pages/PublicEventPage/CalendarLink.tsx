@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from '../../components/Icon.tsx'
 import { t, useLocale } from '../../i18n/index.ts'
 import { calendarUrl } from '../../lib/api/contractApi.ts'
 import { useApiContext } from '../../lib/crew/crewContext.ts'
@@ -43,17 +44,30 @@ export default function CalendarLink({ slug }: CalendarLinkProps) {
   }
 
   return (
-    <section data-section="calendar" className="flex min-w-0 flex-col gap-2">
-      <h2 className="text-lg font-semibold">{t('calendar.title')}</h2>
-      <div className="flex flex-wrap items-center gap-3">
-        <a href={url} className="min-w-0 break-all underline">
-          {t('calendar.subscribe')}
-        </a>
-        <button type="button" onClick={() => void copy()} className="rounded border px-3 py-1">
+    <section data-section="calendar" className="flex min-w-0 flex-col gap-3">
+      <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <Icon name="calendar" className="size-5 text-link" />
+        {t('calendar.title')}
+      </h2>
+      <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-md border border-line bg-code py-1 pr-1 pl-3">
+        <code className="min-w-0 flex-1 truncate font-mono text-xs text-fg-secondary">{url}</code>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-line px-3 text-sm text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        >
+          <Icon name="copy" className="size-3.5" />
           {t('calendar.copy')}
         </button>
       </div>
-      <p role="status" aria-live="polite" className="text-sm">
+      <a
+        href={url}
+        className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-md border border-line-strong px-4 font-display text-sm font-medium text-fg no-underline hover:border-accent hover:bg-sunken hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      >
+        {t('calendar.subscribe')}
+        <Icon name="external" className="size-3.5" />
+      </a>
+      <p role="status" aria-live="polite" className="text-sm text-success">
         {status === 'copied' ? t('calendar.copied') : status === 'failed' ? t('calendar.copyFailed') : ''}
       </p>
     </section>
