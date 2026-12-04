@@ -15,6 +15,7 @@ const PATHS = {
   menu: 'M4 7h16M4 12h16M4 17h16',
   close: 'M6 6l12 12M18 6 6 18',
   chevronDown: 'm6 9 6 6 6-6',
+  chevronRight: 'm9 6 6 6-6 6',
   panel: 'M4 5h16v14H4V5ZM15 5v14',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4',
   collapse: 'M4 5h16v14H4V5ZM9 5v14M16 10l-2 2 2 2',

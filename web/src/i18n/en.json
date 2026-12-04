@@ -447,5 +447,9 @@
   "series_panel.review_agenda": "{count} items, {minutes} minutes in total",
   "series_panel.review_reminders": "{count} custom reminders",
   "series_panel.review_hint": "Check this summary, then preview. Nothing is scheduled until you press Yes.",
-  "series_panel.exception_hint": "Skip or move one date of an existing series."
+  "series_panel.exception_hint": "Skip or move one date of an existing series.",
+  "crew_picker.server": "Server: {host}",
+  "crew_home.code_label": "Have an event code?",
+  "crew_home.code_hint": "The event code is the last part of the event link, after {path}",
+  "crew_home.open": "Open event"
 }
