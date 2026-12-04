@@ -34,6 +34,13 @@ All examples use the fictional sample documents in `samples/`. The series is `ke
 
 ## Changelog
 
+### Contract change 3: announcements poll interval, per-crew base URLs
+
+| Area | Change | Compatibility |
+|---|---|---|
+| Announcements | The public event page polls `GET /events/{slug}/announcements` every 30 seconds (was 60), matching `GET /events/{slug}/today` | Client behavior only. No request or response shape changes |
+| Base URL | `web/` reads one base URL per crew from `VITE_CREWS` (JSON map of crew name to base URL) instead of the single `VITE_API_URL` | Client configuration only. Paths are unchanged |
+
 ### Contract change 2: announcements, forwarded questions, multi-file programs, roster availability
 
 This revision changes the contract. `core/`, the `web/` types and the MSW handlers must follow it.
@@ -60,7 +67,7 @@ Initial contract.
 
 ### Base URL
 
-All paths are relative to the API base URL. In `web/` that is `VITE_API_URL`. In Kiro Crew the Gateway proxies the backend at `/apps/{name}/api/{path}`, so `GET /crew` becomes `GET /apps/study-crew/api/crew`. The Gateway signs proxied requests with HMAC and the backend verifies them. This is invisible to `web/`.
+All paths are relative to the API base URL. In `web/` each crew has its own base URL, looked up by crew name in `VITE_CREWS` (a JSON map of crew name to base URL). In Kiro Crew the Gateway proxies the backend at `/apps/{name}/api/{path}`, so `GET /crew` becomes `GET /apps/study-crew/api/crew`. The Gateway signs proxied requests with HMAC and the backend verifies them. This is invisible to `web/`.
 
 `GET /health` returns `200 {"status": "ok"}`. It exists for the Gateway health check and is not used by `web/`.
 
@@ -964,7 +971,7 @@ Newest first. The response has `Cache-Control: no-store`.
 | `since` | none | Datetime. Returns only items with `sent_at` strictly later. The page passes the newest `sent_at` it has already shown |
 | `limit` | 50 | 1 to 200 |
 
-The page polls every 60 seconds while open.
+The page polls every 30 seconds while open.
 
 **Request**
 

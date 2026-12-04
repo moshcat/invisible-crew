@@ -1,0 +1,167 @@
+import ErrorState from '../../components/ErrorState.tsx'
+import LoadingState from '../../components/LoadingState.tsx'
+import { formatDate, formatTime, t, useLocale } from '../../i18n/index.ts'
+import { isApiError } from '../../lib/apiClient.ts'
+import type { Occurrence, RosterResponse, Series } from '../../lib/contractTypes.ts'
+import { useCrew } from '../../lib/crewContext.ts'
+import { buildSeriesRows, isRosterEnabled, todayIn, useRoster, useSeries } from '../../lib/useSeries.ts'
+import MentorOnDuty from './MentorOnDuty.tsx'
+
+type SeriesOccurrencesProps = {
+  slug: string
+}
+
+/**
+ * Upcoming occurrences of a series on the Public_Event_Page, with moved and
+ * skipped rows and, when the crew enables the roster, the member on duty for
+ * each occurrence (Requirement 8). Hidden when the backend answers
+ * `kind_not_supported` (Requirement 8.7). Mount only for `kind: 'series'`.
+ */
+export default function SeriesOccurrences({ slug }: SeriesOccurrencesProps) {
+  useLocale()
+  const { config } = useCrew()
+  const rosterEnabled = isRosterEnabled(config)
+  const seriesQuery = useSeries(slug)
+  const rosterQuery = useRoster(slug, rosterEnabled)
+
+  if (isApiError(seriesQuery.error) && seriesQuery.error.code === 'kind_not_supported') return null
+
+  const series = seriesQuery.data
+
+  return (
+    <section aria-labelledby="series-heading" className="flex min-w-0 flex-col gap-4">
+      <h2 id="series-heading" className="text-xl font-semibold">
+        {t('series.title')}
+      </h2>
+      {series === undefined ? (
+        seriesQuery.isError ? (
+          isApiError(seriesQuery.error) && seriesQuery.error.code === 'not_found' ? (
+            <ErrorState code="not_found" />
+          ) : (
+            <ErrorState error={seriesQuery.error} onRetry={() => void seriesQuery.refetch()} />
+          )
+        ) : (
+          <LoadingState />
+        )
+      ) : (
+        <SeriesBody
+          series={series}
+          roster={rosterEnabled ? rosterQuery.data : undefined}
+          rosterError={
+            rosterEnabled &&
+            rosterQuery.isError &&
+            !(isApiError(rosterQuery.error) && rosterQuery.error.code === 'kind_not_supported')
+              ? rosterQuery.error
+              : undefined
+          }
+          onRosterRetry={() => void rosterQuery.refetch()}
+        />
+      )}
+    </section>
+  )
+}
+
+type SeriesBodyProps = {
+  series: Series
+  roster: RosterResponse | undefined
+  rosterError: unknown
+  onRosterRetry: () => void
+}
+
+function SeriesBody({ series, roster, rosterError, onRosterRetry }: SeriesBodyProps) {
+  const rows = buildSeriesRows(series, todayIn(series.timezone))
+
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <p className="text-base font-medium break-words text-gray-900">{series.title}</p>
+      {rosterError !== undefined && <ErrorState error={rosterError} onRetry={onRosterRetry} />}
+      {rows.length === 0 ? (
+        <p className="rounded-md border border-gray-200 bg-gray-50 p-4 text-base text-gray-700">
+          {t('series.empty')}
+        </p>
+      ) : (
+        <ol className="flex flex-col gap-3">
+          {rows.map((row) =>
+            row.type === 'skipped' ? (
+              <SkippedRow key={`skip:${row.date}`} date={row.date} />
+            ) : (
+              <OccurrenceRow
+                key={`occ:${row.date}`}
+                occurrence={row.occurrence}
+                timeZone={series.timezone}
+                location={series.location}
+                roster={roster}
+              />
+            ),
+          )}
+        </ol>
+      )}
+    </div>
+  )
+}
+
+type OccurrenceRowProps = {
+  occurrence: Occurrence
+  timeZone: string
+  location: string
+  roster: RosterResponse | undefined
+}
+
+function OccurrenceRow({ occurrence, timeZone, location, roster }: OccurrenceRowProps) {
+  const moved = occurrence.moved_from !== null
+  return (
+    <li
+      data-row="occurrence"
+      data-date={occurrence.date}
+      data-moved={moved ? 'true' : undefined}
+      className={`flex min-w-0 flex-col gap-2 rounded-md border p-3 text-gray-900 ${
+        moved ? 'border-amber-400 bg-amber-50' : 'border-gray-200 bg-white'
+      }`}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="min-w-0 text-base font-medium">
+          <time dateTime={occurrence.date}>{formatDate(occurrence.date)}</time>
+        </p>
+        {moved && (
+          <span className="shrink-0 rounded-full border border-amber-500 bg-white px-2 py-0.5 text-sm font-medium text-amber-900">
+            {t('series.moved')}
+          </span>
+        )}
+      </div>
+      {occurrence.moved_from !== null && (
+        <p className="text-sm text-amber-950">
+          {t('series.moved_from', { date: formatDate(occurrence.moved_from) })}
+        </p>
+      )}
+      <p className="text-sm">
+        <time dateTime={occurrence.start}>{formatTime(occurrence.start, timeZone)}</time>
+        {'–'}
+        <time dateTime={occurrence.end}>{formatTime(occurrence.end, timeZone)}</time>
+      </p>
+      {location !== '' && (
+        <p className="text-sm break-words">
+          <span className="sr-only">{t('series.location')} </span>
+          {location}
+        </p>
+      )}
+      {roster !== undefined && <MentorOnDuty date={occurrence.date} roster={roster} />}
+    </li>
+  )
+}
+
+function SkippedRow({ date }: { date: string }) {
+  return (
+    <li
+      data-row="skipped"
+      data-date={date}
+      className="flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-md border border-dashed border-gray-400 bg-gray-50 p-3 text-gray-700"
+    >
+      <p className="min-w-0 text-base line-through">
+        <time dateTime={date}>{formatDate(date)}</time>
+      </p>
+      <span className="shrink-0 rounded-full border border-gray-400 bg-white px-2 py-0.5 text-sm font-medium text-gray-800">
+        {t('series.skipped')}
+      </span>
+    </li>
+  )
+}

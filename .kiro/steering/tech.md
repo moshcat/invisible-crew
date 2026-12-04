@@ -38,7 +38,7 @@ inclusion: always
 - Code style: 2-space indent, single quotes, no semicolons, trailing commas, function components with default export for pages/components.
 
 ## Environment
-- `web/.env.example`: `VITE_API_URL` (backend base URL), `VITE_USE_MOCK=1` (enable MSW mocks). Copy it to `.env.local`.
+- `web/.env.example`: `VITE_CREWS` (JSON map of crew name to absolute API base URL, e.g. `{"study-crew":"http://localhost:8000"}`; the crew name prefixes every route), `VITE_USE_MOCK=1` (enable MSW mocks). Copy it to `.env.local`.
 - Never commit `.env`, `.env.local`, `*.app_secret` or `.kiro/settings/mcp.json` (all gitignored).
 
 ## Common Commands

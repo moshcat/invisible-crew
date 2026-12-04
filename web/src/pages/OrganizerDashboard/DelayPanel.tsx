@@ -1,0 +1,401 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useId, useState, type FormEvent } from 'react'
+import ConfirmStep from '../../components/ConfirmStep.tsx'
+import ErrorState from '../../components/ErrorState.tsx'
+import { formatDate, formatTime, t, useLocale, type Locale, type MessageKey } from '../../i18n/index.ts'
+import { isApiError } from '../../lib/apiClient.ts'
+import { postDelayApply, postDelayPreview } from '../../lib/contractApi.ts'
+import type {
+  DelayApplyResponse,
+  DelayPlan,
+  DelayPlanName,
+  DelayPreview,
+  RemainingSession,
+} from '../../lib/contractTypes.ts'
+import { useApiContext } from '../../lib/crewContext.ts'
+import { organizerMeta } from '../../lib/organizerAuth.ts'
+import { todayQueryKey } from '../../lib/useToday.ts'
+
+/** Allowed delay in whole minutes (Requirement 10.3, docs/api.md). */
+export const DELAY_MIN_MINUTES = 1
+export const DELAY_MAX_MINUTES = 240
+
+const PLANS: readonly DelayPlanName[] = ['shift', 'compress']
+
+const PLAN_LABEL: Record<DelayPlanName, MessageKey> = {
+  shift: 'delay.plan_shift',
+  compress: 'delay.plan_compress',
+}
+
+const PLAN_DESCRIPTION: Record<DelayPlanName, MessageKey> = {
+  shift: 'delay.plan_shift_desc',
+  compress: 'delay.plan_compress_desc',
+}
+
+/** Preview errors that only get their translated message (Requirement 10.13). */
+const PREVIEW_TERMINAL_CODES: readonly string[] = ['no_event_today', 'event_ended', 'program_not_confirmed']
+
+/** Apply errors that offer a new preview (Requirement 10.12). */
+const APPLY_STALE_CODES: readonly string[] = ['no_pending_delay', 'delay_preview_stale']
+
+const BUTTON_CLASS =
+  'min-h-11 min-w-11 rounded-md border-2 border-gray-800 bg-white px-4 text-base font-semibold text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+
+/** Parses the minutes field. Returns the integer when it is 1 to 240, else `null`. */
+export function parseDelayMinutes(value: string): number | null {
+  const trimmed = value.trim()
+  if (!/^\d{1,3}$/.test(trimmed)) return null
+  const minutes = Number(trimmed)
+  return minutes >= DELAY_MIN_MINUTES && minutes <= DELAY_MAX_MINUTES ? minutes : null
+}
+
+/**
+ * Formats an ISO datetime as a time of day at the UTC offset written in the
+ * string, which is the event's offset. The preview response carries no
+ * timezone name, so this avoids an extra request and never shifts to the
+ * browser's timezone.
+ */
+function formatEventTime(iso: string, locale: Locale): string {
+  const match = /(?:([+-])(\d{2}):(\d{2})|Z)$/.exec(iso)
+  const ms = Date.parse(iso)
+  if (match === null || Number.isNaN(ms)) return iso
+  const sign = match[1] === '-' ? -1 : 1
+  const offsetMs = match[1] === undefined ? 0 : sign * (Number(match[2]) * 60 + Number(match[3])) * 60_000
+  return formatTime(new Date(ms + offsetMs).toISOString(), 'UTC', locale)
+}
+
+/** `mm:ss` of the whole seconds left. */
+function formatCountdown(seconds: number): string {
+  const mm = Math.floor(seconds / 60)
+  const ss = seconds % 60
+  return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
+}
+
+function nextDateOf(error: unknown): string | null {
+  if (!isApiError(error) || error.code !== 'no_event_today') return null
+  const details = error.details
+  if (typeof details !== 'object' || details === null) return null
+  const value = (details as Record<string, unknown>).next_date
+  return typeof value === 'string' && value !== '' ? value : null
+}
+
+/**
+ * Delay_Panel (Requirement 10). The Organizer enters minutes, compares the
+ * `shift` and `compress` plans, and applies one only after an explicit yes in
+ * the Confirm_Step. The preview counts down to `expires_at` every second.
+ */
+export default function DelayPanel({ slug }: { slug: string }) {
+  const { locale } = useLocale()
+  const ctx = useApiContext()
+  const queryClient = useQueryClient()
+  const headingId = useId()
+  const inputId = useId()
+  const hintId = useId()
+
+  const [minutesInput, setMinutesInput] = useState('')
+  const [preview, setPreview] = useState<DelayPreview | null>(null)
+  const [confirmPlan, setConfirmPlan] = useState<DelayPlanName | null>(null)
+  const [applied, setApplied] = useState<DelayApplyResponse | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+
+  const previewMutation = useMutation({
+    mutationFn: (minutes: number) => postDelayPreview(ctx, slug, { minutes }),
+    meta: organizerMeta(ctx.crew),
+    onSuccess: (data) => {
+      setNow(Date.now())
+      setPreview(data)
+    },
+  })
+
+  const applyMutation = useMutation({
+    mutationFn: (plan: DelayPlanName) => postDelayApply(ctx, slug, { plan }),
+    meta: organizerMeta(ctx.crew),
+    onSuccess: (data) => {
+      setApplied(data)
+      setPreview(null)
+      setConfirmPlan(null)
+      void queryClient.invalidateQueries({ queryKey: todayQueryKey(ctx.crew, slug) })
+      void queryClient.invalidateQueries({ queryKey: [ctx.crew, 'events', slug, 'announcements'] })
+    },
+    onError: () => {
+      setConfirmPlan(null)
+    },
+  })
+
+  const expiresAtMs = preview === null ? Number.NaN : Date.parse(preview.expires_at)
+  const secondsLeft = Number.isNaN(expiresAtMs) ? 0 : Math.max(0, Math.ceil((expiresAtMs - now) / 1000))
+  const expired = preview !== null && secondsLeft === 0
+
+  // Per-second countdown while a preview is live (Requirement 10.6).
+  useEffect(() => {
+    if (preview === null || expired) return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [preview, expired])
+
+  const minutes = parseDelayMinutes(minutesInput)
+
+  function requestPreview(value: number) {
+    setApplied(null)
+    setConfirmPlan(null)
+    setPreview(null)
+    applyMutation.reset()
+    previewMutation.mutate(value)
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (minutes === null || previewMutation.isPending) return
+    requestPreview(minutes)
+  }
+
+  function requestNewPreview() {
+    const value = preview?.minutes ?? previewMutation.variables ?? minutes
+    if (value === null || value === undefined) return
+    requestPreview(value)
+  }
+
+  const previewError = previewMutation.isError ? previewMutation.error : null
+  const previewErrorCode = isApiError(previewError) ? previewError.code : null
+  const nextDate = nextDateOf(previewError)
+
+  const applyError = applyMutation.isError ? applyMutation.error : null
+  const applyErrorCode = isApiError(applyError) ? applyError.code : null
+  const applyStale = applyErrorCode !== null && APPLY_STALE_CODES.includes(applyErrorCode)
+
+  const showConfirm = preview !== null && confirmPlan !== null && (!expired || applyMutation.isPending)
+
+  return (
+    <section aria-labelledby={headingId} data-panel="delay" className="flex flex-col gap-4">
+      <h3 id={headingId} className="text-lg font-semibold">
+        {t('delay.heading')}
+      </h3>
+      <p className="text-base text-gray-700">{t('delay.intro')}</p>
+
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={inputId} className="text-base font-medium">
+            {t('delay.minutes_label')}
+          </label>
+          <input
+            id={inputId}
+            type="number"
+            inputMode="numeric"
+            min={DELAY_MIN_MINUTES}
+            max={DELAY_MAX_MINUTES}
+            step={1}
+            value={minutesInput}
+            onChange={(event) => setMinutesInput(event.target.value)}
+            aria-describedby={hintId}
+            aria-invalid={minutesInput !== '' && minutes === null}
+            className="min-h-11 w-40 rounded-md border border-gray-400 px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          />
+          <p id={hintId} className="text-sm text-gray-600">
+            {t('delay.minutes_hint', { min: DELAY_MIN_MINUTES, max: DELAY_MAX_MINUTES })}
+          </p>
+        </div>
+        <button
+          type="submit"
+          disabled={minutes === null || previewMutation.isPending}
+          className={`${BUTTON_CLASS} sm:mb-7`}
+        >
+          {previewMutation.isPending ? t('common.loading') : t('delay.submit')}
+        </button>
+      </form>
+
+      {previewError !== null && (
+        <div className="flex flex-col gap-2">
+          {previewErrorCode !== null && PREVIEW_TERMINAL_CODES.includes(previewErrorCode) ? (
+            <ErrorState code={previewErrorCode} />
+          ) : (
+            <ErrorState error={previewError} onRetry={requestNewPreview} />
+          )}
+          {nextDate !== null && (
+            <p className="text-base text-gray-700">{t('timeline.next_date', { date: formatDate(nextDate) })}</p>
+          )}
+        </div>
+      )}
+
+      {applied !== null && <AppliedNotice applied={applied} />}
+
+      {applyError !== null && (
+        <div className="flex flex-col gap-2">
+          {applyStale && applyErrorCode !== null ? (
+            <>
+              <ErrorState code={applyErrorCode} />
+              <button
+                type="button"
+                onClick={requestNewPreview}
+                disabled={previewMutation.isPending}
+                className={`${BUTTON_CLASS} self-start`}
+              >
+                {t('delay.new_preview')}
+              </button>
+            </>
+          ) : (
+            <ErrorState
+              error={applyError}
+              onRetry={() => {
+                // A retry goes back through the Confirm_Step (Requirement 10.11).
+                const plan = applyMutation.variables
+                applyMutation.reset()
+                if (plan !== undefined && preview !== null && !expired) setConfirmPlan(plan)
+              }}
+            />
+          )}
+        </div>
+      )}
+
+      {preview !== null && (
+        <div className="flex flex-col gap-4" data-preview-minutes={preview.minutes}>
+          <div className="flex flex-col gap-1">
+            <h4 className="text-base font-semibold">{t('delay.preview_heading', { minutes: preview.minutes })}</h4>
+            {expired ? (
+              <div role="status" className="flex flex-col gap-2 rounded-md border border-amber-300 bg-amber-50 p-3">
+                <p className="text-base">{t('delay.expired')}</p>
+                <button
+                  type="button"
+                  onClick={requestNewPreview}
+                  disabled={previewMutation.isPending}
+                  className={`${BUTTON_CLASS} self-start`}
+                >
+                  {t('delay.new_preview')}
+                </button>
+              </div>
+            ) : (
+              <p className="text-sm text-gray-700">
+                {t('delay.expires_in')}{' '}
+                <time role="timer" dateTime={`PT${secondsLeft}S`} className="font-mono font-semibold">
+                  {formatCountdown(secondsLeft)}
+                </time>
+              </p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {PLANS.map((name) => (
+              <PlanCard
+                key={name}
+                name={name}
+                plan={preview[name]}
+                remaining={preview.remaining}
+                locale={locale}
+                canApply={!expired && confirmPlan === null && !applyMutation.isPending}
+                onApply={() => {
+                  applyMutation.reset()
+                  setConfirmPlan(name)
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {showConfirm && preview !== null && confirmPlan !== null && (
+        <ConfirmStep
+          titleKey="delay.confirm_title"
+          confirmLabelKey="delay.confirm_yes"
+          pending={applyMutation.isPending}
+          onCancel={() => setConfirmPlan(null)}
+          onConfirm={() => {
+            if (applyMutation.isPending) return
+            applyMutation.mutate(confirmPlan)
+          }}
+        >
+          <div className="flex flex-col gap-2">
+            <p className="font-medium">{t('delay.confirm_plan', { plan: t(PLAN_LABEL[confirmPlan]) })}</p>
+            <PlanTimes plan={preview[confirmPlan]} remaining={preview.remaining} locale={locale} />
+            <PlanTotals plan={preview[confirmPlan]} locale={locale} />
+            <p>{t('delay.confirm_statement')}</p>
+          </div>
+        </ConfirmStep>
+      )}
+    </section>
+  )
+}
+
+type PlanCardProps = {
+  name: DelayPlanName
+  plan: DelayPlan
+  remaining: RemainingSession[]
+  locale: Locale
+  canApply: boolean
+  onApply: () => void
+}
+
+function PlanCard({ name, plan, remaining, locale, canApply, onApply }: PlanCardProps) {
+  return (
+    <article data-plan={name} className="flex flex-col gap-3 rounded-md border border-gray-300 bg-white p-4">
+      <div className="flex flex-col gap-1">
+        <h5 className="text-base font-semibold">{t(PLAN_LABEL[name])}</h5>
+        <p className="text-sm text-gray-700">{t(PLAN_DESCRIPTION[name])}</p>
+      </div>
+      <PlanTimes plan={plan} remaining={remaining} locale={locale} />
+      <PlanTotals plan={plan} locale={locale} />
+      {canApply && (
+        <button type="button" onClick={onApply} className={`${BUTTON_CLASS} self-start`}>
+          {t('delay.apply', { plan: t(PLAN_LABEL[name]) })}
+        </button>
+      )}
+    </article>
+  )
+}
+
+function PlanTimes({ plan, remaining, locale }: { plan: DelayPlan; remaining: RemainingSession[]; locale: Locale }) {
+  const byId = new Map(remaining.map((session) => [session.id, session]))
+  return (
+    <ol className="flex flex-col gap-2">
+      {plan.sessions.map((session) => {
+        const before = byId.get(session.id)
+        return (
+          <li key={session.id} data-session-id={session.id} className="flex flex-col text-base">
+            <span className="font-medium">{before?.title || session.id}</span>
+            <span>
+              <time dateTime={session.start}>{formatEventTime(session.start, locale)}</time>
+              {'–'}
+              <time dateTime={session.end}>{formatEventTime(session.end, locale)}</time>
+            </span>
+            {before !== undefined && (
+              <span className="text-sm text-gray-600">
+                {t('delay.session_was', {
+                  start: formatEventTime(before.start, locale),
+                  end: formatEventTime(before.end, locale),
+                })}
+              </span>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function PlanTotals({ plan, locale }: { plan: DelayPlan; locale: Locale }) {
+  return (
+    <dl className="flex flex-col gap-1 text-base">
+      <div className="flex gap-2">
+        <dt className="font-medium">{t('delay.ends_at')}</dt>
+        <dd>
+          <time dateTime={plan.ends_at}>{formatEventTime(plan.ends_at, locale)}</time>
+        </dd>
+      </div>
+      <div className="flex gap-2">
+        <dt className="font-medium">{t('delay.overrun')}</dt>
+        <dd data-overrun-minutes={plan.overrun_minutes}>
+          {t('delay.minutes_value', { minutes: plan.overrun_minutes })}
+        </dd>
+      </div>
+    </dl>
+  )
+}
+
+function AppliedNotice({ applied }: { applied: DelayApplyResponse }) {
+  return (
+    <div role="status" className="flex flex-col gap-2 rounded-md border border-green-300 bg-green-50 p-4 text-base">
+      <p className="font-semibold">{t('delay.applied_heading')}</p>
+      {/* Notice text from the API, rendered as plain text (Requirement 10.10). */}
+      <p className="whitespace-pre-line">{applied.notice.text}</p>
+      <p className="text-sm">{t('delay.reminders_rescheduled', { count: applied.reminders_rescheduled })}</p>
+    </div>
+  )
+}
