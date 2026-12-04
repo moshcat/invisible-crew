@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/moshcat/invisible-crew/docs/crew.schema.json",
+  "title": "crew.yaml",
+  "description": "Operator-editable configuration of one crew (apps/<crew>/crew.yaml). core/ loads it at startup and rejects the crew if it does not validate. Paths are relative to the crew folder (apps/<crew>/) and must stay inside it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "displayName", "kind", "default_locale", "locales", "roles", "timeline", "reminders", "plugins"],
+  "properties": {
+    "name": {
+      "description": "Crew name. Must equal the folder name and the name in app.json.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "displayName": {
+      "description": "Human-readable crew name shown in the UI. Not translated.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "kind": {
+      "description": "series: recurring occurrences from a recurrence rule plus exceptions. program: one-off phases containing sessions.",
+      "enum": ["series", "program"]
+    },
+    "timezone": {
+      "description": "IANA timezone used when a series or program does not set its own.",
+      "type": "string",
+      "minLength": 1,
+      "default": "Asia/Makassar"
+    },
+    "default_locale": {
+      "description": "Locale used when a request has no supported Accept-Language, and the fallback for missing templates. Must be listed in locales.",
+      "$ref": "#/$defs/locale"
+    },
+    "locales": {
+      "description": "Locales offered in the UI language switcher.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/locale" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "roles": {
+      "description": "Core blocks the crew enables. herald: reminders and .ics feed. timekeeper: live timeline and delay planner. concierge: FAQ and document Q&A. promoter: promo scripts and media. archivist: recap, lessons, handover. roster: rotation and swaps (series only).",
+      "type": "array",
+      "items": { "enum": ["herald", "timekeeper", "concierge", "promoter", "archivist", "roster"] },
+      "uniqueItems": true
+    },
+    "timeline": {
+      "description": "Delay planner settings.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit", "compress_min"],
+      "properties": {
+        "unit": {
+          "description": "Step in minutes for compression. The planner shortens sessions in multiples of unit, except for a final cut that absorbs the delay exactly.",
+          "type": "integer",
+          "enum": [1, 5, 10, 15]
+        },
+        "compress_min": {
+          "description": "Default floor for compression as a fraction of a session's planned length, used when a session or agenda item has no min_minutes. The derived min_minutes is rounded up to a multiple of unit and never exceeds the planned length. 1 means sessions are not compressible by default.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "reminders": {
+      "description": "Default reminders scheduled by herald for each occurrence (series) or session (program). A series or program can override them. Rendered from apps/<crew>/templates/<locale>/<template>.j2, falling back to default_locale.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/reminder" }
+    },
+    "plugins": {
+      "description": "Crew-specific extensions, in UI order. Returned by GET /crew. Ids must be unique (checked by core/, since JSON Schema cannot compare one property across items).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/plugin" }
+    },
+    "concierge": {
+      "description": "Required when roles contains concierge.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["docs"],
+      "properties": {
+        "docs": {
+          "description": "Documents the concierge may answer from. Nothing else is used.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/relativePath" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "faq": {
+          "description": "Optional YAML file of question/answer pairs, matched before the agent is asked.",
+          "$ref": "#/$defs/relativePath"
+        },
+        "neutral": {
+          "description": "Refuse requests for opinions (returns refused: opinion_refused).",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "promoter": {
+      "description": "Required when roles contains promoter.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cadence", "approval"],
+      "properties": {
+        "cadence": {
+          "description": "When a promo is generated. weekly: once per week ahead of the next occurrence. per_occurrence: before every occurrence. per_phase: before every program phase.",
+          "enum": ["weekly", "per_occurrence", "per_phase"]
+        },
+        "approval": {
+          "description": "Organizer approval before publishing. Always true; it cannot be turned off.",
+          "const": true
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "default_locale must be one of locales.",
+      "if": { "properties": { "default_locale": { "const": "id" } } },
+      "then": { "properties": { "locales": { "contains": { "const": "id" } } } }
+    },
+    {
+      "if": { "properties": { "default_locale": { "const": "en" } } },
+      "then": { "properties": { "locales": { "contains": { "const": "en" } } } }
+    },
+    {
+      "description": "The concierge role needs a concierge section.",
+      "if": { "properties": { "roles": { "contains": { "const": "concierge" } } } },
+      "then": { "required": ["concierge"] }
+    },
+    {
+      "description": "The promoter role needs a promoter section.",
+      "if": { "properties": { "roles": { "contains": { "const": "promoter" } } } },
+      "then": { "required": ["promoter"] }
+    },
+    {
+      "description": "Program crews have no roster and no per_occurrence or weekly promos.",
+      "if": { "properties": { "kind": { "const": "program" } } },
+      "then": {
+        "properties": {
+          "roles": { "not": { "contains": { "const": "roster" } } },
+          "promoter": { "properties": { "cadence": { "const": "per_phase" } } }
+        }
+      }
+    },
+    {
+      "description": "Series crews have no phases.",
+      "if": { "properties": { "kind": { "const": "series" } } },
+      "then": {
+        "properties": {
+          "promoter": { "properties": { "cadence": { "enum": ["weekly", "per_occurrence"] } } }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "locale": { "enum": ["id", "en"] },
+    "relativePath": {
+      "description": "Path relative to the crew folder. No absolute paths, no .. segments, no backslashes.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+    },
+    "reminder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["template", "before_minutes"],
+      "properties": {
+        "template": {
+          "description": "Template name without locale folder or extension.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$"
+        },
+        "before_minutes": {
+          "description": "Send this many minutes before the occurrence or session starts.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20160
+        }
+      }
+    },
+    "plugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "description": "Plugin id. web/ maps it to UI components and skips unknown ids.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "config": {
+          "description": "Plugin settings. Returned to the UI by GET /crew, so never put secrets here.",
+          "type": "object",
+          "default": {}
+        }
+      }
+    }
+  }
+}

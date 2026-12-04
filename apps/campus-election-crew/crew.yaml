@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../docs/crew.schema.json
+# Operator config for campus-election-crew. Schema: docs/crew.schema.json
+name: campus-election-crew
+displayName: Campus Election Crew
+kind: program
+timezone: Asia/Makassar
+default_locale: id
+locales: [id, en]
+
+# No promoter: promos during an election could read as campaigning.
+roles: [herald, timekeeper, concierge, archivist]
+
+timeline:
+  unit: 5              # compress in 5-minute steps
+  compress_min: 0.75   # debate sessions keep at least 75% of their time by default
+
+reminders:
+  - template: reminder_day_before
+    before_minutes: 1440
+  - template: reminder_session_start
+    before_minutes: 15
+
+plugins:
+  - id: phases
+    config: {}
+  - id: molor
+    config: {}
+  - id: handover
+    config: {}
+
+concierge:
+  docs:
+    - docs/peraturan-pemilihan.md
+    - docs/jadwal-tahapan.md
+    - docs/rundown-debat.md
+    - docs/info-teknis.md
+  neutral: true   # answers only from the rules, refuses opinions about candidates

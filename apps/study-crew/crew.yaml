@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../docs/crew.schema.json
+# Operator config for study-crew. Schema: docs/crew.schema.json
+name: study-crew
+displayName: Study Crew
+kind: series
+timezone: Asia/Makassar
+default_locale: id
+locales: [id, en]
+
+roles: [herald, timekeeper, concierge, promoter, archivist, roster]
+
+timeline:
+  unit: 5            # compress in 5-minute steps
+  compress_min: 0.5  # agenda items may shrink to half their length by default
+
+reminders:
+  - template: reminder_day_before
+    before_minutes: 1440
+  - template: reminder_hour_before
+    before_minutes: 60
+
+plugins:
+  - id: roster
+    config:
+      role: mentor
+  - id: homework
+    config: {}
+
+concierge:
+  docs:
+    - docs/silabus.md
+    - docs/info-teknis.md
+    - docs/roster-mentor.md
+  neutral: false
+
+promoter:
+  cadence: weekly
+  approval: true
