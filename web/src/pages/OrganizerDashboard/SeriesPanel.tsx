@@ -1,8 +1,9 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import ConfirmStep from '../../components/ConfirmStep.tsx'
 import ErrorState from '../../components/ErrorState.tsx'
-import { formatDate, formatNumber, t, translateError, useLocale, type MessageKey } from '../../i18n/index.ts'
+import Icon from '../../components/Icon.tsx'
+import { formatDate, formatNumber, intlLocale, t, translateError, useLocale, type MessageKey } from '../../i18n/index.ts'
 import { isApiError } from '../../lib/api/apiClient.ts'
 import { postSeries, postSeriesException } from '../../lib/api/contractApi.ts'
 import type {
@@ -41,11 +42,27 @@ const FREQS: readonly RecurrenceFreq[] = ['daily', 'weekly', 'monthly']
 const WEEKDAYS: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
 const INPUT_CLASS =
-  'min-h-11 w-full rounded-md border border-line-strong bg-panel px-3 text-base text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-[invalid=true]:border-danger'
+  'min-h-11 w-full min-w-0 rounded-sm border border-line bg-code px-3 text-base text-fg focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-[invalid=true]:border-danger'
+/** Secondary action: outline. */
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 rounded-md border-2 border-fg bg-panel px-4 text-base font-semibold text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
-const SMALL_BUTTON_CLASS =
-  'min-h-11 min-w-11 self-start rounded-md border border-line-strong bg-panel px-3 text-sm font-medium text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+  'inline-flex min-h-11 min-w-11 items-center justify-center self-start rounded-md border border-line-strong bg-transparent px-4 text-sm font-medium text-fg hover:border-accent hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:opacity-60'
+/** The one main action of a step. */
+const PRIMARY_BUTTON_CLASS =
+  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:opacity-60'
+/** Low-emphasis action such as "add item" or "back". */
+const TEXT_BUTTON_CLASS =
+  'inline-flex min-h-11 items-center gap-1.5 self-start rounded-sm px-2 text-sm font-medium text-link hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed'
+const ICON_BUTTON_CLASS =
+  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm text-fg-muted hover:bg-danger/10 hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+
+/** The Organizer's own time zone, as the default of a new series. */
+function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+  } catch {
+    return ''
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Form state <-> Contract values
@@ -86,7 +103,7 @@ function initialSeriesState(slug: string): SeriesFormState {
   return {
     slug,
     title: '',
-    timezone: '',
+    timezone: browserTimeZone(),
     location: '',
     freq: 'weekly',
     interval: '1',
@@ -267,9 +284,24 @@ type TextFieldProps = {
   type?: 'text' | 'number' | 'date' | 'time'
   placeholder?: string
   hint?: string
+  /** Extra classes of the label, e.g. `sr-only` when a column header names the field. */
+  labelClassName?: string
+  inputClassName?: string
 }
 
-function TextField({ base, path, label, value, onChange, errors, type = 'text', placeholder, hint }: TextFieldProps) {
+function TextField({
+  base,
+  path,
+  label,
+  value,
+  onChange,
+  errors,
+  type = 'text',
+  placeholder,
+  hint,
+  labelClassName = '',
+  inputClassName = '',
+}: TextFieldProps) {
   const id = domId(base, path)
   const errorId = `${id}-error`
   const hintId = `${id}-hint`
@@ -278,8 +310,8 @@ function TextField({ base, path, label, value, onChange, errors, type = 'text', 
     .filter(Boolean)
     .join(' ')
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium">
+    <div className="flex min-w-0 flex-col gap-1">
+      <label htmlFor={id} className={labelClassName === '' ? 'text-sm font-medium' : labelClassName}>
         {label}
       </label>
       <input
@@ -291,25 +323,15 @@ function TextField({ base, path, label, value, onChange, errors, type = 'text', 
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={code !== undefined ? true : undefined}
         aria-describedby={describedBy === '' ? undefined : describedBy}
-        className={INPUT_CLASS}
+        className={`${INPUT_CLASS} ${inputClassName}`}
       />
       {hint !== undefined && (
-        <p id={hintId} className="text-sm text-fg-secondary">
+        <p id={hintId} className="text-xs text-fg-muted">
           {hint}
         </p>
       )}
       <FieldErrorText id={errorId} code={code} />
     </div>
-  )
-}
-
-function Fieldset({ legend, children, error }: { legend: string; children: ReactNode; error?: ReactNode }) {
-  return (
-    <fieldset className="flex flex-col gap-3 rounded-md border border-line p-3">
-      <legend className="px-1 text-base font-semibold">{legend}</legend>
-      {children}
-      {error}
-    </fieldset>
   )
 }
 
@@ -336,7 +358,8 @@ export default function SeriesPanel({ slug }: SeriesPanelProps) {
   const headingId = useId()
   return (
     <section aria-labelledby={headingId} data-panel="series" className="flex flex-col gap-6">
-      <h3 id={headingId} className="text-lg font-semibold">
+      {/* The dashboard header already shows the panel title. */}
+      <h3 id={headingId} className="sr-only">
         {t('series_panel.heading')}
       </h3>
       <SeriesForm slug={slug} />
@@ -351,11 +374,97 @@ type SeriesPreviewState = {
   response: CreateSeriesPreviewResponse
 }
 
+type StepId = 'info' | 'schedule' | 'agenda' | 'review'
+const STEPS: readonly StepId[] = ['info', 'schedule', 'agenda', 'review']
+const STEP_LABEL: Record<StepId, MessageKey> = {
+  info: 'series_panel.step_info',
+  schedule: 'series_panel.step_schedule',
+  agenda: 'series_panel.step_agenda',
+  review: 'series_panel.step_review',
+}
+
+/** The step that shows a field path, so a failed check can open it. */
+function stepOfPath(path: string): StepId {
+  if (path === 'slug' || path === 'title' || path === 'location') return 'info'
+  if (path === 'timezone' || path === 'start_time' || path.startsWith('recurrence')) return 'schedule'
+  if (path.startsWith('agenda') || path.startsWith('reminders')) return 'agenda'
+  return 'review'
+}
+
+function firstErrorStep(errors: FieldErrors): StepId | null {
+  const withErrors = new Set(Object.keys(errors).map(stepOfPath))
+  return STEPS.find((id) => withErrors.has(id)) ?? null
+}
+
+/** `Kelas Web Dasar!` -> `kelas-web-dasar`, within the Contract's 64 characters. */
+function slugify(text: string): string {
+  return text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+/, '')
+    .slice(0, 64)
+    .replace(/-+$/, '')
+}
+
+/** `HH:MM` plus minutes, wrapping at midnight. `null` for an incomplete time. */
+function addToTime(hhmm: string, minutes: number): string | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(hhmm.trim())
+  if (match === null) return null
+  const total = (((Number(match[1]) * 60 + Number(match[2]) + minutes) % 1440) + 1440) % 1440
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
+function agendaTotal(form: SeriesFormState): number {
+  return form.agenda.reduce((sum, row) => {
+    const value = toNumber(row.minutes)
+    return Number.isFinite(value) && value > 0 ? sum + value : sum
+  }, 0)
+}
+
+/** One readable line of the schedule, e.g. "Setiap Sabtu · pukul 09:00 · 6 pertemuan · mulai 9 Jan 2027". */
+function scheduleSummary(form: SeriesFormState): string | null {
+  if (form.start_date.trim() === '') return null
+  if (form.freq === 'weekly' && form.weekdays.length === 0) return null
+  const interval = toNumber(form.interval)
+  const many = Number.isInteger(interval) && interval > 1
+  let head: string
+  if (form.freq === 'weekly') {
+    const days = new Intl.ListFormat(intlLocale(), { type: 'conjunction' }).format(
+      WEEKDAYS.filter((day) => form.weekdays.includes(day)).map((day) => t(`series_panel.weekday_${day}` as MessageKey)),
+    )
+    head = many ? t('series_panel.summary_weekly_n', { n: interval, days }) : t('series_panel.summary_weekly', { days })
+  } else {
+    head = t(`series_panel.summary_${form.freq}${many ? '_n' : ''}` as MessageKey, { n: interval })
+  }
+  const parts = [head]
+  if (addToTime(form.start_time, 0) !== null) parts.push(t('series_panel.summary_time', { time: form.start_time.trim() }))
+  if (form.end === 'count' && form.count.trim() !== '') parts.push(t('series_panel.summary_count', { count: form.count.trim() }))
+  if (form.end === 'until' && form.until.trim() !== '') {
+    parts.push(t('series_panel.summary_until', { date: formatDate(form.until.trim()) }))
+  }
+  parts.push(t('series_panel.summary_from', { date: formatDate(form.start_date.trim()) }))
+  return parts.join(' · ')
+}
+
+/** Chip look for a visually hidden checkbox or radio inside a `<label>`. */
+const CHIP_CLASS =
+  'flex min-h-11 cursor-pointer items-center rounded-full border border-line px-4 text-sm text-fg-secondary hover:border-line-strong has-[:checked]:border-accent has-[:checked]:bg-accent/15 has-[:checked]:text-link has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus'
+
+const SUMMARY_CLASS =
+  'flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden'
+
 function SeriesForm({ slug }: { slug: string }) {
   const ctx = useApiContext()
   const refresh = useRefreshSeriesData()
   const base = useId()
   const [form, setForm] = useState<SeriesFormState>(() => initialSeriesState(slug))
+  const [step, setStep] = useState<StepId>('info')
+  // The route names the slug; only an empty one follows the title.
+  const [slugEdited, setSlugEdited] = useState(slug !== '')
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [minOpen, setMinOpen] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [errorCode, setErrorCode] = useState<string | null>(null)
   const [preview, setPreview] = useState<SeriesPreviewState | null>(null)
@@ -386,16 +495,32 @@ function SeriesForm({ slug }: { slug: string }) {
     update((prev) => ({ ...prev, [key]: value }))
   }
 
+  function setTitle(value: string) {
+    update((prev) => ({ ...prev, title: value, slug: slugEdited ? prev.slug : slugify(value) }))
+  }
+
+  function setSlug(value: string) {
+    setSlugEdited(true)
+    set('slug', value)
+  }
+
+  /** Shows field errors and opens the first step that has one. */
+  function showErrors(errors: FieldErrors) {
+    setFieldErrors(errors)
+    const target = firstErrorStep(errors)
+    if (target !== null) setStep(target)
+  }
+
   /** Shows a failed request at its fields. Returns true when the error was field-level. */
   function applyError(error: unknown): boolean {
     if (isApiError(error) && error.code === 'validation_failed') {
       const mapped = mapFieldErrors(validationFields(error.details), seriesFieldPaths(form))
-      setFieldErrors(mapped.byPath)
+      showErrors(mapped.byPath)
       setErrorCode(mapped.unmapped > 0 || Object.keys(mapped.byPath).length === 0 ? 'validation_failed' : null)
       return true
     }
     if (isApiError(error) && error.code === 'slug_taken') {
-      setFieldErrors({ slug: 'slug_taken' })
+      showErrors({ slug: 'slug_taken' })
       setErrorCode(null)
       return true
     }
@@ -404,19 +529,34 @@ function SeriesForm({ slug }: { slug: string }) {
     return false
   }
 
-  function submitPreview(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  /** "Next": checks only the fields of this step, then moves on. */
+  function goNext() {
+    const errors = validateSeriesForm(toSeriesValues(form))
+    const here: FieldErrors = {}
+    for (const [path, code] of Object.entries(errors)) if (stepOfPath(path) === step) here[path] = code
+    setFieldErrors(here)
+    setErrorCode(null)
+    if (Object.keys(here).length > 0) return
+    setStep(STEPS[Math.min(STEPS.indexOf(step) + 1, STEPS.length - 1)])
+  }
+
+  function goBack() {
+    setStep(STEPS[Math.max(STEPS.indexOf(step) - 1, 0)])
+  }
+
+  function runPreview() {
     setCreated(null)
     setPreview(null)
     const values = toSeriesValues(form)
     const errors = validateSeriesForm(values)
     if (hasFieldErrors(errors)) {
-      setFieldErrors(errors)
+      showErrors(errors)
       setErrorCode(null)
       return
     }
     setFieldErrors({})
     setErrorCode(null)
+    setStep('review')
     const version = editVersion.current
     previewMutation.mutate(values, {
       onSuccess: (response) => {
@@ -428,6 +568,12 @@ function SeriesForm({ slug }: { slug: string }) {
         applyError(error)
       },
     })
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (step === 'review') runPreview()
+    else goNext()
   }
 
   function confirm() {
@@ -450,7 +596,14 @@ function SeriesForm({ slug }: { slug: string }) {
     })
   }
 
-  const field = (path: string, label: MessageKey, key: 'slug' | 'title' | 'timezone' | 'location' | 'start_date' | 'start_time' | 'count' | 'until' | 'interval', type: TextFieldProps['type'] = 'text', placeholder?: string) => (
+  const field = (
+    path: string,
+    label: MessageKey,
+    key: 'location' | 'timezone' | 'start_date' | 'start_time' | 'count' | 'until' | 'interval',
+    type: TextFieldProps['type'] = 'text',
+    placeholder?: string,
+    hint?: string,
+  ) => (
     <TextField
       base={base}
       path={path}
@@ -460,21 +613,93 @@ function SeriesForm({ slug }: { slug: string }) {
       errors={fieldErrors}
       type={type}
       placeholder={placeholder}
+      hint={hint}
+      inputClassName={type === 'text' ? '' : 'font-mono'}
     />
   )
 
   const groupError = (path: string) => <FieldErrorText id={domId(base, path) + '-error'} code={fieldErrors[path]} />
 
+  const stepIndex = STEPS.indexOf(step)
+  const panel = (id: StepId) => (step === id ? 'flex flex-col gap-5' : 'hidden')
+  const summary = scheduleSummary(form)
+  const total = agendaTotal(form)
+  const endTime = total > 0 ? addToTime(form.start_time, total) : null
+  const advancedHasError = fieldErrors.timezone !== undefined || fieldErrors['recurrence.interval'] !== undefined
+  const minHasError = form.agenda.some((_, index) => fieldErrors[`agenda[${index}].min_minutes`] !== undefined)
+  const busy = previewMutation.isPending || confirmMutation.isPending
+
   return (
     <div className="flex flex-col gap-4">
-      <form noValidate onSubmit={submitPreview} className="flex flex-col gap-4" aria-label={t('series_panel.create_heading')}>
-        <h4 className="text-base font-semibold">{t('series_panel.create_heading')}</h4>
-        {field('slug', 'series_panel.field_slug', 'slug', 'text', 'my-series')}
-        {field('title', 'series_panel.field_title', 'title')}
-        {field('timezone', 'series_panel.field_timezone', 'timezone', 'text', 'Asia/Makassar')}
-        {field('location', 'series_panel.field_location', 'location')}
+      <form
+        noValidate
+        onSubmit={onSubmit}
+        className="flex flex-col gap-5 rounded-md border border-line bg-panel p-4 sm:p-5"
+        aria-label={t('series_panel.create_heading')}
+      >
+        <div className="flex flex-col gap-1">
+          <h4 className="font-display text-base font-semibold">{t('series_panel.create_heading')}</h4>
+          <p className="text-sm text-fg-muted">
+            {t('series_panel.step_of', { n: stepIndex + 1, total: STEPS.length, name: t(STEP_LABEL[step]) })}
+          </p>
+        </div>
 
-        <Fieldset legend={t('series_panel.recurrence_heading')} error={groupError('recurrence')}>
+        <ol aria-label={t('series_panel.steps_label')} className="flex items-center gap-1 sm:gap-2">
+          {STEPS.map((id, index) => {
+            const done = index < stepIndex
+            const current = id === step
+            return (
+              <li key={id} className="flex min-w-0 flex-1 items-center gap-1 last:flex-none sm:gap-2">
+                <button
+                  type="button"
+                  onClick={() => setStep(id)}
+                  aria-current={current ? 'step' : undefined}
+                  className="flex min-h-11 min-w-11 items-center gap-2 rounded-sm px-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  <span
+                    className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                      current || done ? 'bg-accent text-on-accent' : 'border border-line-strong text-fg-muted'
+                    }`}
+                  >
+                    {index + 1}
+                  </span>
+                  <span className={`sr-only sm:not-sr-only ${current ? 'font-medium text-fg' : 'text-fg-muted'}`}>
+                    {t(STEP_LABEL[id])}
+                  </span>
+                </button>
+                {index < STEPS.length - 1 && (
+                  <span aria-hidden="true" className={`h-px min-w-3 flex-1 ${done ? 'bg-accent' : 'bg-line'}`} />
+                )}
+              </li>
+            )
+          })}
+        </ol>
+
+        {/* Every step stays mounted (only hidden), so typed values and errors survive switching steps. */}
+        <div className={panel('info')}>
+          <TextField
+            base={base}
+            path="title"
+            label={t('series_panel.field_title')}
+            value={form.title}
+            onChange={setTitle}
+            errors={fieldErrors}
+          />
+          <TextField
+            base={base}
+            path="slug"
+            label={t('series_panel.field_slug')}
+            value={form.slug}
+            onChange={setSlug}
+            errors={fieldErrors}
+            placeholder="my-series"
+            hint={t('series_panel.slug_hint', { path: `/${ctx.crew}/e/${form.slug.trim() || '…'}` })}
+            inputClassName="font-mono"
+          />
+          {field('location', 'series_panel.field_location', 'location')}
+        </div>
+
+        <div className={panel('schedule')}>
           <div className="flex flex-col gap-1">
             <label htmlFor={domId(base, 'recurrence.freq')} className="text-sm font-medium">
               {t('series_panel.field_freq')}
@@ -485,7 +710,9 @@ function SeriesForm({ slug }: { slug: string }) {
               value={form.freq}
               onChange={(event) => set('freq', event.target.value as RecurrenceFreq)}
               aria-invalid={fieldErrors['recurrence.freq'] !== undefined ? true : undefined}
-              aria-describedby={fieldErrors['recurrence.freq'] !== undefined ? domId(base, 'recurrence.freq') + '-error' : undefined}
+              aria-describedby={
+                fieldErrors['recurrence.freq'] !== undefined ? domId(base, 'recurrence.freq') + '-error' : undefined
+              }
               className={INPUT_CLASS}
             >
               {FREQS.map((freq) => (
@@ -496,19 +723,22 @@ function SeriesForm({ slug }: { slug: string }) {
             </select>
             {groupError('recurrence.freq')}
           </div>
-          {field('recurrence.interval', 'series_panel.field_interval', 'interval', 'number')}
+
           {form.freq === 'weekly' && (
             <fieldset
               className="flex flex-col gap-2"
               aria-invalid={fieldErrors['recurrence.weekdays'] !== undefined ? true : undefined}
-              aria-describedby={fieldErrors['recurrence.weekdays'] !== undefined ? domId(base, 'recurrence.weekdays') + '-error' : undefined}
+              aria-describedby={
+                fieldErrors['recurrence.weekdays'] !== undefined ? domId(base, 'recurrence.weekdays') + '-error' : undefined
+              }
             >
-              <legend className="text-sm font-medium">{t('series_panel.field_weekdays')}</legend>
+              <legend className="mb-1 text-sm font-medium">{t('series_panel.field_weekdays')}</legend>
               <div className="flex flex-wrap gap-2">
                 {WEEKDAYS.map((day) => (
-                  <label key={day} className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3">
+                  <label key={day} className={CHIP_CLASS}>
                     <input
                       type="checkbox"
+                      className="sr-only"
                       name="recurrence.weekdays"
                       value={day}
                       checked={form.weekdays.includes(day)}
@@ -528,14 +758,20 @@ function SeriesForm({ slug }: { slug: string }) {
               {groupError('recurrence.weekdays')}
             </fieldset>
           )}
-          {field('recurrence.start_date', 'series_panel.field_start_date', 'start_date', 'date')}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {field('recurrence.start_date', 'series_panel.field_start_date', 'start_date', 'date')}
+            {field('start_time', 'series_panel.field_start_time', 'start_time', 'time')}
+          </div>
+
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-medium">{t('series_panel.field_end')}</legend>
-            <div className="flex flex-wrap gap-4">
+            <legend className="mb-1 text-sm font-medium">{t('series_panel.field_end')}</legend>
+            <div className="flex flex-wrap gap-2">
               {(['count', 'until'] as const).map((mode) => (
-                <label key={mode} className="flex min-h-11 items-center gap-2">
+                <label key={mode} className={CHIP_CLASS}>
                   <input
                     type="radio"
+                    className="sr-only"
                     name={`${base}-end`}
                     value={mode}
                     checked={form.end === mode}
@@ -549,113 +785,236 @@ function SeriesForm({ slug }: { slug: string }) {
               ? field('recurrence.count', 'series_panel.field_count', 'count', 'number')
               : field('recurrence.until', 'series_panel.field_until', 'until', 'date')}
           </fieldset>
-        </Fieldset>
 
-        {field('start_time', 'series_panel.field_start_time', 'start_time', 'time')}
+          <p aria-live="polite" data-summary="schedule" className="rounded-md border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-fg">
+            {summary ?? <span className="text-fg-muted">{t('series_panel.summary_empty')}</span>}
+          </p>
+          {groupError('recurrence')}
 
-        <Fieldset legend={t('series_panel.agenda_heading')} error={groupError('agenda')}>
-          {form.agenda.map((row, index) => (
-            <div key={index} className="flex flex-col gap-2 rounded-md border border-line p-3">
-              <p className="text-sm font-semibold">{t('series_panel.agenda_item', { n: index + 1 })}</p>
-              {(['title', 'minutes', 'min_minutes'] as const).map((key) => (
+          <details open={advancedOpen || advancedHasError} onToggle={(event) => setAdvancedOpen(event.currentTarget.open)} className="group">
+            <summary className={SUMMARY_CLASS}>
+              <span aria-hidden="true" className="transition-transform group-open:rotate-90">
+                ▸
+              </span>
+              {t('series_panel.advanced')}
+              <span className="font-mono text-xs">{form.timezone.trim() || '—'}</span>
+            </summary>
+            <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {field('recurrence.interval', 'series_panel.field_interval', 'interval', 'number')}
+              {field('timezone', 'series_panel.field_timezone', 'timezone', 'text', 'Asia/Makassar')}
+            </div>
+          </details>
+        </div>
+
+        <div className={panel('agenda')}>
+          <div className="flex flex-col gap-2">
+            <div aria-hidden="true" className="grid grid-cols-[minmax(0,1fr)_7rem_2.75rem] gap-2 px-1 text-xs font-medium text-fg-muted">
+              <span>{t('series_panel.agenda_title')}</span>
+              <span>{t('series_panel.agenda_minutes')}</span>
+              <span />
+            </div>
+            {form.agenda.map((row, index) => (
+              <div key={index} className="grid grid-cols-[minmax(0,1fr)_7rem_2.75rem] items-start gap-2">
+                {(['title', 'minutes'] as const).map((key) => (
+                  <TextField
+                    key={key}
+                    base={base}
+                    path={`agenda[${index}].${key}`}
+                    label={`${t(`series_panel.agenda_${key}` as MessageKey)} ${index + 1}`}
+                    labelClassName="sr-only"
+                    value={row[key]}
+                    type={key === 'title' ? 'text' : 'number'}
+                    inputClassName={key === 'title' ? '' : 'font-mono'}
+                    errors={fieldErrors}
+                    onChange={(value) =>
+                      update((prev) => ({
+                        ...prev,
+                        agenda: prev.agenda.map((r, i) => (i === index ? { ...r, [key]: value } : r)),
+                      }))
+                    }
+                  />
+                ))}
+                {form.agenda.length > 1 ? (
+                  <button
+                    type="button"
+                    aria-label={`${t('series_panel.agenda_remove')} ${index + 1}`}
+                    title={t('series_panel.agenda_remove')}
+                    className={ICON_BUTTON_CLASS}
+                    onClick={() => update((prev) => ({ ...prev, agenda: prev.agenda.filter((_, i) => i !== index) }))}
+                  >
+                    <Icon name="close" />
+                  </button>
+                ) : (
+                  <span />
+                )}
+              </div>
+            ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                className={TEXT_BUTTON_CLASS}
+                onClick={() => update((prev) => ({ ...prev, agenda: [...prev.agenda, { ...EMPTY_AGENDA_ROW }] }))}
+              >
+                <span aria-hidden="true">+</span>
+                {t('series_panel.agenda_add')}
+              </button>
+              {total > 0 && (
+                <p className="text-sm text-fg-secondary">
+                  {endTime !== null
+                    ? t('series_panel.agenda_total_end', { minutes: total, time: endTime })
+                    : t('series_panel.agenda_total', { minutes: total })}
+                </p>
+              )}
+            </div>
+            {groupError('agenda')}
+          </div>
+
+          <details open={minOpen || minHasError} onToggle={(event) => setMinOpen(event.currentTarget.open)} className="group">
+            <summary className={SUMMARY_CLASS}>
+              <span aria-hidden="true" className="transition-transform group-open:rotate-90">
+                ▸
+              </span>
+              {t('series_panel.agenda_min_heading')}
+            </summary>
+            <div className="mt-2 flex flex-col gap-3">
+              <p className="text-sm text-fg-muted">{t('series_panel.agenda_min_hint')}</p>
+              {form.agenda.map((row, index) => (
                 <TextField
-                  key={key}
+                  key={index}
                   base={base}
-                  path={`agenda[${index}].${key}`}
-                  label={t(`series_panel.agenda_${key}` as MessageKey)}
-                  value={row[key]}
-                  type={key === 'title' ? 'text' : 'number'}
+                  path={`agenda[${index}].min_minutes`}
+                  label={t('series_panel.agenda_min_for', {
+                    name: row.title.trim() || t('series_panel.agenda_item', { n: index + 1 }),
+                  })}
+                  value={row.min_minutes}
+                  type="number"
+                  inputClassName="font-mono sm:w-40"
                   errors={fieldErrors}
                   onChange={(value) =>
                     update((prev) => ({
                       ...prev,
-                      agenda: prev.agenda.map((r, i) => (i === index ? { ...r, [key]: value } : r)),
+                      agenda: prev.agenda.map((r, i) => (i === index ? { ...r, min_minutes: value } : r)),
                     }))
                   }
                 />
               ))}
-              {form.agenda.length > 1 && (
+            </div>
+          </details>
+
+          <div className="flex flex-col gap-2 border-t border-line pt-4">
+            <p className="text-sm font-medium">{t('series_panel.reminders_heading')}</p>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form.useDefaultReminders}
+                onChange={(event) => set('useDefaultReminders', event.target.checked)}
+              />
+              {t('series_panel.reminders_default')}
+            </label>
+            {!form.useDefaultReminders && (
+              <>
+                {form.reminders.length === 0 && (
+                  <p className="text-sm text-fg-secondary">{t('series_panel.reminders_none')}</p>
+                )}
+                {form.reminders.map((row, index) => (
+                  <div key={index} className="grid grid-cols-[minmax(0,1fr)_7rem_2.75rem] items-start gap-2">
+                    {(['template', 'before_minutes'] as const).map((key) => (
+                      <TextField
+                        key={key}
+                        base={base}
+                        path={`reminders[${index}].${key}`}
+                        label={`${t(`series_panel.reminder_${key}` as MessageKey)} ${index + 1}`}
+                        labelClassName="text-xs text-fg-muted"
+                        value={row[key]}
+                        type={key === 'template' ? 'text' : 'number'}
+                        placeholder={key === 'template' ? 'reminder_day_before' : undefined}
+                        inputClassName="font-mono"
+                        errors={fieldErrors}
+                        onChange={(value) =>
+                          update((prev) => ({
+                            ...prev,
+                            reminders: prev.reminders.map((r, i) => (i === index ? { ...r, [key]: value } : r)),
+                          }))
+                        }
+                      />
+                    ))}
+                    <button
+                      type="button"
+                      aria-label={`${t('series_panel.reminder_remove')} ${index + 1}`}
+                      title={t('series_panel.reminder_remove')}
+                      className={`${ICON_BUTTON_CLASS} mt-5`}
+                      onClick={() =>
+                        update((prev) => ({ ...prev, reminders: prev.reminders.filter((_, i) => i !== index) }))
+                      }
+                    >
+                      <Icon name="close" />
+                    </button>
+                  </div>
+                ))}
                 <button
                   type="button"
-                  className={SMALL_BUTTON_CLASS}
-                  onClick={() => update((prev) => ({ ...prev, agenda: prev.agenda.filter((_, i) => i !== index) }))}
+                  className={TEXT_BUTTON_CLASS}
+                  onClick={() =>
+                    update((prev) => ({ ...prev, reminders: [...prev.reminders, { ...EMPTY_REMINDER_ROW }] }))
+                  }
                 >
-                  {t('series_panel.agenda_remove')}
+                  <span aria-hidden="true">+</span>
+                  {t('series_panel.reminder_add')}
                 </button>
-              )}
-            </div>
-          ))}
-          <button
-            type="button"
-            className={SMALL_BUTTON_CLASS}
-            onClick={() => update((prev) => ({ ...prev, agenda: [...prev.agenda, { ...EMPTY_AGENDA_ROW }] }))}
-          >
-            {t('series_panel.agenda_add')}
-          </button>
-        </Fieldset>
+                {groupError('reminders')}
+              </>
+            )}
+          </div>
+        </div>
 
-        <Fieldset legend={t('series_panel.reminders_heading')} error={!form.useDefaultReminders ? groupError('reminders') : undefined}>
-          <label className="flex min-h-11 items-center gap-2">
-            <input
-              type="checkbox"
-              checked={form.useDefaultReminders}
-              onChange={(event) => set('useDefaultReminders', event.target.checked)}
-            />
-            {t('series_panel.reminders_default')}
-          </label>
-          {!form.useDefaultReminders && (
-            <>
-              {form.reminders.length === 0 && <p className="text-sm text-fg-secondary">{t('series_panel.reminders_none')}</p>}
-              {form.reminders.map((row, index) => (
-                <div key={index} className="flex flex-col gap-2 rounded-md border border-line p-3">
-                  <p className="text-sm font-semibold">{t('series_panel.reminder_item', { n: index + 1 })}</p>
-                  {(['template', 'before_minutes'] as const).map((key) => (
-                    <TextField
-                      key={key}
-                      base={base}
-                      path={`reminders[${index}].${key}`}
-                      label={t(`series_panel.reminder_${key}` as MessageKey)}
-                      value={row[key]}
-                      type={key === 'template' ? 'text' : 'number'}
-                      placeholder={key === 'template' ? 'reminder_day_before' : undefined}
-                      errors={fieldErrors}
-                      onChange={(value) =>
-                        update((prev) => ({
-                          ...prev,
-                          reminders: prev.reminders.map((r, i) => (i === index ? { ...r, [key]: value } : r)),
-                        }))
-                      }
-                    />
-                  ))}
-                  <button
-                    type="button"
-                    className={SMALL_BUTTON_CLASS}
-                    onClick={() =>
-                      update((prev) => ({ ...prev, reminders: prev.reminders.filter((_, i) => i !== index) }))
-                    }
-                  >
-                    {t('series_panel.reminder_remove')}
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                className={SMALL_BUTTON_CLASS}
-                onClick={() =>
-                  update((prev) => ({ ...prev, reminders: [...prev.reminders, { ...EMPTY_REMINDER_ROW }] }))
-                }
-              >
-                {t('series_panel.reminder_add')}
-              </button>
-            </>
-          )}
-        </Fieldset>
+        <div className={panel('review')}>
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-y-3">
+            <dt className="text-fg-muted">{t('series_panel.field_title')}</dt>
+            <dd className="mb-2 break-words text-fg sm:mb-0">{form.title.trim() || '—'}</dd>
+            <dt className="text-fg-muted">{t('series_panel.field_slug')}</dt>
+            <dd className="mb-2 font-mono break-all text-fg sm:mb-0">{form.slug.trim() || '—'}</dd>
+            <dt className="text-fg-muted">{t('series_panel.field_location')}</dt>
+            <dd className="mb-2 break-words text-fg sm:mb-0">{form.location.trim() || '—'}</dd>
+            <dt className="text-fg-muted">{t('series_panel.recurrence_heading')}</dt>
+            <dd className="mb-2 text-fg sm:mb-0">{summary ?? '—'}</dd>
+            <dt className="text-fg-muted">{t('series_panel.agenda_heading')}</dt>
+            <dd className="mb-2 text-fg sm:mb-0">
+              {t('series_panel.review_agenda', { count: form.agenda.length, minutes: total })}
+            </dd>
+            <dt className="text-fg-muted">{t('series_panel.reminders_heading')}</dt>
+            <dd className="text-fg">
+              {form.useDefaultReminders
+                ? t('series_panel.reminders_default')
+                : t('series_panel.review_reminders', { count: form.reminders.length })}
+            </dd>
+          </dl>
+          <p className="text-sm text-fg-muted">{t('series_panel.review_hint')}</p>
+        </div>
 
         {errorCode !== null && <ErrorState code={errorCode} />}
 
-        <button type="submit" className={BUTTON_CLASS} disabled={previewMutation.isPending || confirmMutation.isPending}>
-          {t(previewMutation.isPending ? 'series_panel.preview_pending' : 'series_panel.preview_submit')}
-        </button>
+        <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
+          <button
+            type="button"
+            onClick={goBack}
+            disabled={stepIndex === 0}
+            className={`${TEXT_BUTTON_CLASS} text-fg-secondary ${stepIndex === 0 ? 'invisible' : ''}`}
+          >
+            <span aria-hidden="true">←</span>
+            {t('series_panel.back')}
+          </button>
+          <button type="submit" disabled={busy} className={`${PRIMARY_BUTTON_CLASS} ${step === 'review' ? 'hidden' : ''}`}>
+            {t('series_panel.next')}
+          </button>
+          <button
+            type="button"
+            onClick={runPreview}
+            disabled={busy}
+            className={`${PRIMARY_BUTTON_CLASS} ${step === 'review' ? '' : 'hidden'}`}
+          >
+            {t(previewMutation.isPending ? 'series_panel.preview_pending' : 'series_panel.preview_submit')}
+          </button>
+        </div>
       </form>
 
       {preview !== null && (
@@ -839,8 +1198,16 @@ function ExceptionForm({ slug }: { slug: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <form noValidate onSubmit={submitPreview} className="flex flex-col gap-4" aria-label={t('series_panel.exception_heading')}>
-        <h4 className="text-base font-semibold">{t('series_panel.exception_heading')}</h4>
+      <form
+        noValidate
+        onSubmit={submitPreview}
+        className="flex flex-col gap-4 rounded-md border border-line bg-panel p-4 sm:p-5"
+        aria-label={t('series_panel.exception_heading')}
+      >
+        <div className="flex flex-col gap-1">
+          <h4 className="font-display text-base font-semibold">{t('series_panel.exception_heading')}</h4>
+          <p className="text-sm text-fg-muted">{t('series_panel.exception_hint')}</p>
+        </div>
         <TextField
           base={base}
           path="date"
@@ -855,12 +1222,13 @@ function ExceptionForm({ slug }: { slug: string }) {
           aria-invalid={actionError !== undefined ? true : undefined}
           aria-describedby={actionError !== undefined ? actionErrorId : undefined}
         >
-          <legend className="text-sm font-medium">{t('series_panel.exception_action')}</legend>
-          <div className="flex flex-wrap gap-4">
+          <legend className="mb-1 text-sm font-medium">{t('series_panel.exception_action')}</legend>
+          <div className="flex flex-wrap gap-2">
             {(['skip', 'move'] as const).map((action) => (
-              <label key={action} className="flex min-h-11 items-center gap-2">
+              <label key={action} className={CHIP_CLASS}>
                 <input
                   type="radio"
+                  className="sr-only"
                   name={`${base}-action`}
                   value={action}
                   checked={form.action === action}

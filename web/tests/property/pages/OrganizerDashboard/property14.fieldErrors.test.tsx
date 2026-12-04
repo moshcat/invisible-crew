@@ -62,6 +62,8 @@ describe('Property 14: validation_failed field errors map to the correct field a
             HttpResponse.json({ error: { code: 'validation_failed', details: { fields } } }, { status: 422 }),
           ),
         )
+        // A failed run must not leave its panel behind for the shrinking runs.
+        cleanup()
         renderPanel(<SeriesPanel slug={SLUG} />)
         fillSeriesForm()
         fireEvent.click(screen.getByRole('button', { name: t('series_panel.preview_submit') }))
@@ -84,7 +86,11 @@ describe('Property 14: validation_failed field errors map to the correct field a
             expect(input.getAttribute('aria-describedby') ?? '').not.toMatch(/error/)
           } else {
             expect(input.getAttribute('aria-invalid')).toBe('true')
-            const messageEl = document.getElementById(input.getAttribute('aria-describedby') ?? '')
+            // aria-describedby may also name a hint; the error is the referenced `[data-field-error]` element.
+            const describedBy = (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+            const messageEl = describedBy
+              .map((id) => document.getElementById(id))
+              .find((el) => el?.hasAttribute('data-field-error'))
             expect(messageEl?.textContent).toBe(messageFor(code))
           }
         }
