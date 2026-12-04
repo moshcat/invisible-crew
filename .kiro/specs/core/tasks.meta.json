@@ -1,5 +1,30 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "4.3 Write property test for expansion with exceptions": {
+      "status": "passed",
+      "lastRunTimestamp": 1796401141467
+    },
+    "4.4 Write property test for expansion determinism": {
+      "status": "passed",
+      "lastRunTimestamp": 1796401162075
+    },
+    "4.5 Write property test for `derive_min_minutes`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796401164165
+    },
+    "5.2 Write property test for plan structure": {
+      "status": "passed",
+      "lastRunTimestamp": 1796402318189
+    },
+    "5.4 Write property test for compress overrun and floor": {
+      "status": "passed",
+      "lastRunTimestamp": 1796402332580
+    },
+    "5.3 Write property test for shift overrun": {
+      "status": "passed",
+      "lastRunTimestamp": 1796402334583
+    }
+  },
   "executionHistory": {
     "1.1 Record platform findings in `docs/spike.md`": [
       {
@@ -137,6 +162,16 @@
         "executionId": "fd82f6ce-189d-40e7-ae89-2f68bf2d7a4b",
         "chatSessionId": "sess_34a65525-776c-4ea8-bb3d-b774ea4829c4",
         "timestamp": 1796395796104
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796400758026
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796400988737
       }
     ],
     "4.2 Series models and expansion": [
@@ -144,6 +179,16 @@
         "executionId": "fd82f6ce-189d-40e7-ae89-2f68bf2d7a4b",
         "chatSessionId": "sess_34a65525-776c-4ea8-bb3d-b774ea4829c4",
         "timestamp": 1796395796197
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796400763682
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796400994351
       }
     ],
     "4.6 Series service and API": [
@@ -151,6 +196,16 @@
         "executionId": "fd82f6ce-189d-40e7-ae89-2f68bf2d7a4b",
         "chatSessionId": "sess_34a65525-776c-4ea8-bb3d-b774ea4829c4",
         "timestamp": 1796395796287
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796401019180
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796401628609
       }
     ],
     "4.7 Today timeline": [
@@ -158,6 +213,16 @@
         "executionId": "fd82f6ce-189d-40e7-ae89-2f68bf2d7a4b",
         "chatSessionId": "sess_34a65525-776c-4ea8-bb3d-b774ea4829c4",
         "timestamp": 1796395796370
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796401634927
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796401946362
       }
     ],
     "5.1 Pure delay planner": [
@@ -165,6 +230,16 @@
         "executionId": "fd82f6ce-189d-40e7-ae89-2f68bf2d7a4b",
         "chatSessionId": "sess_34a65525-776c-4ea8-bb3d-b774ea4829c4",
         "timestamp": 1796395796464
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796401951980
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796402187136
       }
     ],
     "5.5 Delay service and API": [
@@ -172,6 +247,16 @@
         "executionId": "fd82f6ce-189d-40e7-ae89-2f68bf2d7a4b",
         "chatSessionId": "sess_34a65525-776c-4ea8-bb3d-b774ea4829c4",
         "timestamp": 1796395796548
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796402386869
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796402724931
       }
     ],
     "6. Checkpoint - Ensure all tests pass": [
@@ -291,6 +376,92 @@
         "executionId": "bf3b46c4-94fb-408f-9e2e-248646900245",
         "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
         "timestamp": 1796400627909
+      }
+    ],
+    "4.3 Write property test for expansion with exceptions": [
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796401001039
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796401200525
+      }
+    ],
+    "4.4 Write property test for expansion determinism": [
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796401006491
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796401206219
+      }
+    ],
+    "4.5 Write property test for `derive_min_minutes`": [
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796401013005
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796401212473
+      }
+    ],
+    "4. Clock, series and today timeline": [
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796401946400
+      }
+    ],
+    "5.2 Write property test for plan structure": [
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796402196415
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796402369689
+      }
+    ],
+    "5.3 Write property test for shift overrun": [
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796402201884
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796402375089
+      }
+    ],
+    "5.4 Write property test for compress overrun and floor": [
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796402207924
+      },
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796402381267
+      }
+    ],
+    "5. Delay planner": [
+      {
+        "executionId": "a4d40e92-a088-4af1-93ba-fd1ad4c857a5",
+        "chatSessionId": "sess_36effbee-d231-441f-bc2f-63548842bb4e",
+        "timestamp": 1796402724954
       }
     ]
   }

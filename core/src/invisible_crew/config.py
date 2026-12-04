@@ -4,6 +4,7 @@ import json
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import NoReturn
 
@@ -11,7 +12,7 @@ from typing import NoReturn
 @dataclass(frozen=True, slots=True)
 class Settings:
     organizer_token: str
-    demo_now: str | None
+    demo_now: datetime | None
     data_dir: Path | None
     crew_dir: Path | None
 
@@ -24,7 +25,7 @@ class Settings:
 
         return cls(
             organizer_token=organizer_token,
-            demo_now=_optional_text(env.get("DEMO_NOW")),
+            demo_now=_demo_now(env.get("DEMO_NOW")),
             data_dir=_data_dir(env),
             crew_dir=_optional_path(env.get("CREW_DIR")),
         )
@@ -48,6 +49,20 @@ def _load_organizer_token(environ: Mapping[str, str]) -> str | None:
         _setting_error("organizer_token", f"invalid object in {config_path}")
     value = config.get("organizer_token")
     return value if isinstance(value, str) else None
+
+
+def _demo_now(value: str | None) -> datetime | None:
+    if value is None:
+        return None
+
+    try:
+        parsed = datetime.fromisoformat(value.strip())
+    except ValueError as exc:
+        _setting_error("DEMO_NOW", "expected an ISO 8601 datetime with offset", exc)
+
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        _setting_error("DEMO_NOW", "expected an ISO 8601 datetime with offset")
+    return parsed
 
 
 def _data_dir(environ: Mapping[str, str]) -> Path | None:

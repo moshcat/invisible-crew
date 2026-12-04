@@ -67,35 +67,35 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
 - [ ] 3. Checkpoint - Ensure all tests pass
   - Run `uv run pytest` in `core/`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. Clock, series and today timeline
-  - [ ] 4.1 Clock and `DEMO_NOW`
+- [x] 4. Clock, series and today timeline
+  - [x] 4.1 Clock and `DEMO_NOW`
     - Add `clock.py` with `Clock` protocol, `SystemClock`, `OffsetClock` (starts at `DEMO_NOW` and advances with a monotonic clock) and `FixedClock`.
     - `Settings.load()` rejects a `DEMO_NOW` without an ISO 8601 offset: non-zero exit with a clear message. Without `DEMO_NOW`, use the real time.
     - Write unit tests for all three behaviors with a fake monotonic source.
     - _Requirements: 21.1, 21.2, 21.3, 6.7_
 
-  - [ ] 4.2 Series models and expansion
+  - [x] 4.2 Series models and expansion
     - Add Pydantic models (`Recurrence`, `AgendaItem`, `SeriesDef`, `Occurrence`, exception models), all with `extra="forbid"`. Enforce `until` xor `count`, weekday rules, and an occurrence length of 1 to 1440 minutes.
     - Add pure `schedule.py`: `base_dates`, `expand`, `derive_min_minutes` (use `Fraction` to avoid float error). Compute local times with `zoneinfo` so offsets follow the timezone. Count `count` before exceptions, skip months lacking the day, give a moved Occurrence `moved_from`.
     - Write example tests, including the `kelas-web-dasar` fixture with the 2027-02-06 move to 2027-02-07 09:00, which gives the six Occurrences in `docs/api.md`.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.12_
 
-  - [ ]* 4.3 Write property test for expansion with exceptions
+  - [x]* 4.3 Write property test for expansion with exceptions
     - **Property 2: Series expansion excludes skips, includes moves once, never collides**
     - Hypothesis test in `tests/test_schedule_exceptions_props.py` with generated recurrences and non-conflicting exception sets, at least 100 examples.
     - **Validates: Requirements 4.4, 4.5, 4.6, 4.10**
 
-  - [ ]* 4.4 Write property test for expansion determinism
+  - [x]* 4.4 Write property test for expansion determinism
     - **Property 3: Series expansion is deterministic**
     - Hypothesis test in `tests/test_schedule_determinism_props.py`.
     - **Validates: Requirements 4.11**
 
-  - [ ]* 4.5 Write property test for `derive_min_minutes`
+  - [x]* 4.5 Write property test for `derive_min_minutes`
     - **Property 4: Derived min_minutes is bounded and unit-rounded**
     - Hypothesis test in `tests/test_schedule_min_minutes_props.py`.
     - **Validates: Requirements 4.8**
 
-  - [ ] 4.6 Series service and API
+  - [x] 4.6 Series service and API
     - Implement `SeriesService` and the routers for `POST /series`, `GET /series/{slug}` and `POST /series/{slug}/exceptions`. Use `require_kind("series")`. Require the organizer token on both `POST` routes only.
     - Preview (`confirm` false) stores nothing and returns at most 10 Occurrences, `occurrence_count`, `reminder_count` and the reminder list of the first Occurrence. Confirm stores the Series and inserts reminder rows, defaulting to the `crew.yaml` reminders and checking that each template exists in some locale folder.
     - `GET` defaults `from` to today (from the Clock) and `to` to `from` + 90 days, and rejects windows over 366 days.
@@ -103,35 +103,35 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - Write API tests that assert the store is unchanged after a preview.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 5.12, 5.13, 3.14_
 
-  - [ ] 4.7 Today timeline
+  - [x] 4.7 Today timeline
     - Implement `TimelineService.get_today` and `GET /events/{slug}/today` with `Cache-Control: no-store`. Return `status`, `sessions[]` with `state` (`done`, `live`, `upcoming`), `delay`, `now` and `next_date`. Use ids `a_0`, `a_1` for series agenda items. Apply the stored delay record when one exists.
     - Return `status` `none` with empty `sessions` when nothing is scheduled. Return `404 not_found` for an unknown slug (`details.resource` `event`) and for a draft program.
     - Take `now` only from the injected Clock.
     - Write tests with a fixed clock on the study fixture.
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7_
 
-- [ ] 5. Delay planner
-  - [ ] 5.1 Pure delay planner
+- [x] 5. Delay planner
+  - [x] 5.1 Pure delay planner
     - Add `delay.py` with `remaining_sessions`, `plan_shift` and `plan_compress`. Shift moves every session and keeps lengths. Compress starts the first session later, cuts in session order within each session's slack, never goes below `min_minutes`, leaves sessions with `min_minutes` equal to length untouched, and uses an exact final cut. Neither function calls an agent or the store.
     - Write an example test that reproduces the `docs/api.md` example from the `rundown-debat` fixture (delay 15 at 14:25 on 2026-12-10, compress ends at 16:00).
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.11, 7.12_
 
-  - [ ]* 5.2 Write property test for plan structure
+  - [x]* 5.2 Write property test for plan structure
     - **Property 5: Delay plans preserve order, non-overlap and the session set**
     - Hypothesis test in `tests/test_delay_structure_props.py`.
     - **Validates: Requirements 7.8**
 
-  - [ ]* 5.3 Write property test for shift overrun
+  - [x]* 5.3 Write property test for shift overrun
     - **Property 6: Shift plan always overruns by exactly the delay**
     - Hypothesis test in `tests/test_delay_shift_props.py`.
     - **Validates: Requirements 7.9**
 
-  - [ ]* 5.4 Write property test for compress overrun and floor
+  - [x]* 5.4 Write property test for compress overrun and floor
     - **Property 7: Compress plan overrun and floor are exact**
     - Hypothesis test in `tests/test_delay_compress_props.py`.
     - **Validates: Requirements 7.10**
 
-  - [ ] 5.5 Delay service and API
+  - [x] 5.5 Delay service and API
     - Implement `DelayService` and the routers for `POST /events/{slug}/delay` and `POST /events/{slug}/delay/apply`. Both are organizer-only.
     - Preview validates `minutes` 1 to 240, stores one preview per event for 10 minutes with a timeline hash, and changes nothing else. Return `409 no_event_today`, `409 event_ended` and `409 program_not_confirmed` as specified.
     - Apply returns `409 no_pending_delay` for a missing or expired preview and `409 delay_preview_stale` when the timeline changed. On success write the delay record, reschedule today's remaining reminder rows and discard the preview. The notice text is wired in task 8.1.

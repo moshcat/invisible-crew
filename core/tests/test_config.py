@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,7 @@ def test_settings_loads_environment_values(tmp_path: Path) -> None:
     )
 
     assert settings.organizer_token == "operator-secret"
-    assert settings.demo_now == "2027-01-01T09:00:00+07:00"
+    assert settings.demo_now == datetime.fromisoformat("2027-01-01T09:00:00+07:00")
     assert settings.data_dir == tmp_path / "data"
     assert settings.crew_dir == tmp_path / "crew"
 
@@ -39,6 +40,7 @@ def test_settings_loads_crew_app_config(tmp_path: Path) -> None:
     )
 
     assert settings.organizer_token == "crew-secret"
+    assert settings.demo_now is None
     assert settings.data_dir == config_dir
 
 
@@ -70,3 +72,21 @@ def test_settings_exits_when_crew_app_token_is_missing(tmp_path: Path) -> None:
 
     assert raised.value.code != 0
     assert "ORGANIZER_TOKEN" in str(raised.value)
+
+
+@pytest.mark.parametrize(
+    "demo_now",
+    ["", "not-a-datetime", "2027-01-01", "2027-01-01T09:00:00"],
+)
+def test_settings_rejects_demo_now_without_iso_offset(demo_now: str) -> None:
+    with pytest.raises(SystemExit) as raised:
+        Settings.load(
+            {
+                "ORGANIZER_TOKEN": "operator-secret",
+                "DEMO_NOW": demo_now,
+            }
+        )
+
+    assert raised.value.code != 0
+    assert "DEMO_NOW" in str(raised.value)
+    assert "ISO 8601 datetime with offset" in str(raised.value)
