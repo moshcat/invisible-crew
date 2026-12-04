@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState, type ComponentType, type RefObject } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import kiroLogo from '../../asset/kirologo.png'
 import ErrorBoundary from '../../components/ErrorBoundary.tsx'
 import ErrorState from '../../components/ErrorState.tsx'
 import LoadingState from '../../components/LoadingState.tsx'
@@ -406,7 +407,7 @@ function Sidebar({
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2 px-1 font-display text-sm font-bold tracking-wide uppercase">
-            <span aria-hidden="true" className="size-5 shrink-0 rounded-xs bg-accent" />
+            <img src={kiroLogo} alt="" aria-hidden="true" className="size-7 shrink-0 rounded-sm object-contain" />
             <span className={hideOnLg}>
               {t('dashboard.wordmark_first')} <span className="text-link">{t('dashboard.wordmark_second')}</span>
             </span>
