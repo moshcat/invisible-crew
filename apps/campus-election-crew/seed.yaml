@@ -1,0 +1,8 @@
+kind: program
+slug: pemira-2026
+source_files:
+  - path: ../../samples/campus-election/jadwal-tahapan.md
+    content_type: text/markdown
+  - path: ../../samples/campus-election/rundown-debat.md
+    content_type: text/markdown
+fixture: ../../samples/campus-election/program-draft.json

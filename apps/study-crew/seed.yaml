@@ -1,0 +1,48 @@
+kind: series
+slug: kelas-web-dasar
+source_files:
+  - ../../samples/study/silabus.md
+series:
+  slug: kelas-web-dasar
+  title: Kelas Web Dasar
+  timezone: Asia/Makassar
+  location: Ruang Lab Komputer 2, Gedung C lantai 2, ITNR
+  recurrence:
+    freq: weekly
+    interval: 1
+    weekdays: [sat]
+    start_date: 2027-01-09
+    count: 6
+  start_time: "09:00:00"
+  agenda:
+    - title: Check-in dan setup laptop
+      minutes: 15
+    - title: Review PR minggu lalu
+      minutes: 15
+    - title: Materi
+      minutes: 45
+    - title: Istirahat
+      minutes: 15
+    - title: Hands-on dengan mentor
+      minutes: 45
+    - title: Penjelasan PR dan penutup
+      minutes: 15
+exceptions:
+  - date: 2027-02-06
+    action: move
+    to: "2027-02-07T09:00:00+08:00"
+roster:
+  role: mentor
+  source_file: ../../samples/study/roster-mentor.md
+  members:
+    - id: m-putu
+      name: Putu Ardana
+      unavailable: [2027-01-23]
+    - id: m-made
+      name: Made Wulandari
+    - id: m-rizky
+      name: Rizky Saputra
+      unavailable: [2027-02-07]
+    - id: m-nadia
+      name: Nadia Kirana
+      unavailable: [2027-01-09]

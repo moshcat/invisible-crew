@@ -4,10 +4,9 @@ import os
 import sqlite3
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
-from importlib import import_module
 from pathlib import Path
 from threading import RLock
-from typing import Protocol, cast
+from typing import Protocol
 
 SqlValue = str | int | float | bytes | None
 SqlParameters = Sequence[SqlValue] | Mapping[str, SqlValue]
@@ -36,11 +35,14 @@ _SCHEMA = (
         id TEXT PRIMARY KEY,
         slug TEXT NOT NULL,
         occurrence_date TEXT NOT NULL,
+        occurrence_start TEXT,
+        occurrence_end TEXT,
+        session_id TEXT,
         template TEXT NOT NULL,
         send_at TEXT NOT NULL,
         state TEXT NOT NULL CHECK (state IN ('pending', 'fired', 'cancelled')),
         fired_at TEXT,
-        UNIQUE (slug, occurrence_date, template),
+        texts TEXT,
         FOREIGN KEY (slug) REFERENCES events(slug) ON DELETE CASCADE
     )
     """,
@@ -111,7 +113,7 @@ _SCHEMA = (
     CREATE TABLE IF NOT EXISTS assignments (
         slug TEXT NOT NULL,
         date TEXT NOT NULL,
-        member_id TEXT NOT NULL,
+        member_id TEXT,
         swapped INTEGER NOT NULL CHECK (swapped IN (0, 1)),
         PRIMARY KEY (slug, date),
         FOREIGN KEY (slug) REFERENCES events(slug) ON DELETE CASCADE
@@ -207,22 +209,108 @@ class SqliteStore:
         with self.transaction() as connection:
             for statement in _SCHEMA:
                 connection.execute(statement)
-            connection.execute("PRAGMA user_version = 1")
+            _migrate_reminders(connection)
+            _migrate_assignments(connection)
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS reminders_due_idx "
+                "ON reminders(state, send_at)"
+            )
+            connection.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS reminders_series_unique "
+                "ON reminders(slug, occurrence_date, template) "
+                "WHERE session_id IS NULL"
+            )
+            connection.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS reminders_program_unique "
+                "ON reminders(slug, session_id, template) "
+                "WHERE session_id IS NOT NULL"
+            )
+            connection.execute("PRAGMA user_version = 4")
 
     def _ensure_open(self) -> None:
         if self._closed:
             raise RuntimeError("store is closed")
 
 
+def _migrate_reminders(connection: sqlite3.Connection) -> None:
+    columns = {
+        str(row["name"])
+        for row in connection.execute("PRAGMA table_info(reminders)").fetchall()
+    }
+    table_row = connection.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'reminders'"
+    ).fetchone()
+    table_sql = "" if table_row is None else str(table_row["sql"])
+    old_unique = "UNIQUE (slug, occurrence_date, template)" in table_sql
+    if not old_unique:
+        if "occurrence_start" not in columns:
+            connection.execute("ALTER TABLE reminders ADD COLUMN occurrence_start TEXT")
+        if "occurrence_end" not in columns:
+            connection.execute("ALTER TABLE reminders ADD COLUMN occurrence_end TEXT")
+        if "texts" not in columns:
+            connection.execute("ALTER TABLE reminders ADD COLUMN texts TEXT")
+        if "session_id" not in columns:
+            connection.execute("ALTER TABLE reminders ADD COLUMN session_id TEXT")
+        return
+
+    connection.execute("ALTER TABLE reminders RENAME TO reminders_old")
+    connection.execute(
+        """
+        CREATE TABLE reminders (
+            id TEXT PRIMARY KEY,
+            slug TEXT NOT NULL,
+            occurrence_date TEXT NOT NULL,
+            occurrence_end TEXT,
+            session_id TEXT,
+            template TEXT NOT NULL,
+            send_at TEXT NOT NULL,
+            state TEXT NOT NULL CHECK (state IN ('pending', 'fired', 'cancelled')),
+            fired_at TEXT,
+            texts TEXT,
+            FOREIGN KEY (slug) REFERENCES events(slug) ON DELETE CASCADE
+        )
+        """
+    )
+    occurrence_start = "occurrence_start" if "occurrence_start" in columns else "NULL"
+    occurrence_end = "occurrence_end" if "occurrence_end" in columns else "NULL"
+    texts = "texts" if "texts" in columns else "NULL"
+    connection.execute(
+        "INSERT INTO reminders"
+        "(id, slug, occurrence_date, occurrence_start, occurrence_end, session_id, "
+        "template, send_at, state, fired_at, texts) "
+        f"SELECT id, slug, occurrence_date, {occurrence_start}, {occurrence_end}, NULL, "
+        f"template, send_at, state, fired_at, {texts} FROM reminders_old"
+    )
+    connection.execute("DROP TABLE reminders_old")
+
+
+def _migrate_assignments(connection: sqlite3.Connection) -> None:
+    rows = connection.execute("PRAGMA table_info(assignments)").fetchall()
+    member_row = next((row for row in rows if row["name"] == "member_id"), None)
+    if member_row is None or int(member_row["notnull"]) == 0:
+        return
+    connection.execute("ALTER TABLE assignments RENAME TO assignments_old")
+    connection.execute(
+        """
+        CREATE TABLE assignments (
+            slug TEXT NOT NULL,
+            date TEXT NOT NULL,
+            member_id TEXT,
+            swapped INTEGER NOT NULL CHECK (swapped IN (0, 1)),
+            PRIMARY KEY (slug, date),
+            FOREIGN KEY (slug) REFERENCES events(slug) ON DELETE CASCADE
+        )
+        """
+    )
+    connection.execute(
+        "INSERT INTO assignments(slug, date, member_id, swapped) "
+        "SELECT slug, date, member_id, swapped FROM assignments_old"
+    )
+    connection.execute("DROP TABLE assignments_old")
+
+
 def _configured_data_dir() -> Path:
     configured = os.environ.get("DATA_DIR")
-    if configured is not None and configured.strip():
-        return Path(configured.strip()).expanduser().resolve()
-
-    try:
-        client_module = import_module("kirocrew_client")
-        getter = getattr(client_module, "get_app_data_dir")
-        data_dir = getter()
-    except (ImportError, AttributeError) as exc:
-        raise RuntimeError("DATA_DIR is required outside Kiro Crew") from exc
-    return Path(cast(str | Path, data_dir)).expanduser().resolve()
+    if configured is None or not configured.strip():
+        raise RuntimeError("DATA_DIR is required")
+    return Path(configured.strip()).expanduser().resolve()

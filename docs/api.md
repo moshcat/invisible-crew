@@ -564,7 +564,7 @@ Available when `kind` is `program`. A program starts as a **draft** parsed from 
 
 ### Shared shapes
 
-`Program` (draft revision 1, read from `samples/campus-election/jadwal-tahapan.md` and `samples/campus-election/rundown.jpg`):
+`Program` (draft revision 1, read from `samples/campus-election/jadwal-tahapan.md` and `samples/campus-election/rundown-debat.md`):
 
 ```json
 {
@@ -596,10 +596,10 @@ Available when `kind` is `program`. A program starts as a **draft** parsed from 
         { "id": "s_2", "title": "Pembukaan oleh MC", "start": "2026-12-10T13:00:00+08:00", "end": "2026-12-10T13:10:00+08:00", "min_minutes": 10, "location": "Aula Gedung B lt. 3" },
         { "id": "s_3", "title": "Sambutan Ketua KPUM", "start": "2026-12-10T13:10:00+08:00", "end": "2026-12-10T13:20:00+08:00", "min_minutes": 10, "location": "Aula Gedung B lt. 3" },
         { "id": "s_4", "title": "Penyampaian visi dan misi", "start": "2026-12-10T13:20:00+08:00", "end": "2026-12-10T13:35:00+08:00", "min_minutes": 15, "location": "Aula Gedung B lt. 3" },
-        { "id": "s_5", "title": "Segmen 1: pertanyaan panelis", "start": "2026-12-10T13:35:00+08:00", "end": "2026-12-10T14:15:00+08:00", "min_minutes": 30, "location": "Aula Gedung B lt. 3" },
+        { "id": "s_5", "title": "Segmen 1: pertanyaan panelis", "start": "2026-12-10T13:35:00+08:00", "end": "2026-12-10T14:15:00+08:00", "min_minutes": 40, "location": "Aula Gedung B lt. 3" },
         { "id": "s_6", "title": "Jeda", "start": "2026-12-10T14:15:00+08:00", "end": "2026-12-10T14:25:00+08:00", "min_minutes": 10, "location": "Aula Gedung B lt. 3" },
-        { "id": "s_7", "title": "Segmen 2: tanya jawab antarpasangan calon", "start": "2026-12-10T14:25:00+08:00", "end": "2026-12-10T14:55:00+08:00", "min_minutes": 25, "location": "Aula Gedung B lt. 3" },
-        { "id": "s_8", "title": "Segmen 3: pertanyaan audiens", "start": "2026-12-10T14:55:00+08:00", "end": "2026-12-10T15:30:00+08:00", "min_minutes": 30, "location": "Aula Gedung B lt. 3" },
+        { "id": "s_7", "title": "Segmen 2: tanya jawab antarpasangan calon", "start": "2026-12-10T14:25:00+08:00", "end": "2026-12-10T14:55:00+08:00", "min_minutes": 30, "location": "Aula Gedung B lt. 3" },
+        { "id": "s_8", "title": "Segmen 3: pertanyaan audiens", "start": "2026-12-10T14:55:00+08:00", "end": "2026-12-10T15:30:00+08:00", "min_minutes": 35, "location": "Aula Gedung B lt. 3" },
         { "id": "s_9", "title": "Pernyataan penutup", "start": "2026-12-10T15:30:00+08:00", "end": "2026-12-10T15:40:00+08:00", "min_minutes": 10, "location": "Aula Gedung B lt. 3" },
         { "id": "s_10", "title": "Penutupan dan foto bersama", "start": "2026-12-10T15:40:00+08:00", "end": "2026-12-10T16:00:00+08:00", "min_minutes": 15, "location": "Aula Gedung B lt. 3" }
       ]
@@ -643,7 +643,7 @@ Available when `kind` is `program`. A program starts as a **draft** parsed from 
 
 - `status` is `draft` or `confirmed`. `revision` increases by 1 on every draft change.
 - `phases` are ordered by `start_date`. Phases may overlap only when they share a date. A phase's sessions fall within the phase's dates, are ordered by `start` and do not overlap.
-- `min_minutes` is at most the session length. When the documents don't give one, it is derived from `timeline.compress_min` and `timeline.unit` in `crew.yaml` (as for agenda items) and the draft gets a `min_minutes_defaulted` warning. The example uses `compress_min: 0.75` and `unit: 5`.
+- `min_minutes` is at most the session length. Candidate speaking time in debate sessions is non-compressible, so its minimum equals its full duration. When the documents don't give another minimum, it is derived from `timeline.compress_min` and `timeline.unit` in `crew.yaml` (as for agenda items) and the draft gets a `min_minutes_defaulted` warning. The example uses `compress_min: 0.75` and `unit: 5`.
 - `warnings` lists things the organizer should check before confirming. They are not errors. `path` points into `phases`, and `[*]` means "all items". Codes:
 
 | Warning | Meaning |
@@ -742,10 +742,10 @@ Applies a free-text correction to the draft. The agent proposes a new full `Prog
         { "id": "s_2", "title": "Pembukaan oleh MC", "start": "2026-12-10T13:00:00+08:00", "end": "2026-12-10T13:10:00+08:00", "min_minutes": 10, "location": "Aula Gedung B lt. 3" },
         { "id": "s_3", "title": "Sambutan Ketua KPUM", "start": "2026-12-10T13:10:00+08:00", "end": "2026-12-10T13:20:00+08:00", "min_minutes": 10, "location": "Aula Gedung B lt. 3" },
         { "id": "s_4", "title": "Penyampaian visi dan misi", "start": "2026-12-10T13:20:00+08:00", "end": "2026-12-10T13:35:00+08:00", "min_minutes": 15, "location": "Aula Gedung B lt. 3" },
-        { "id": "s_5", "title": "Segmen 1: pertanyaan panelis", "start": "2026-12-10T13:35:00+08:00", "end": "2026-12-10T14:15:00+08:00", "min_minutes": 30, "location": "Aula Gedung B lt. 3" },
+        { "id": "s_5", "title": "Segmen 1: pertanyaan panelis", "start": "2026-12-10T13:35:00+08:00", "end": "2026-12-10T14:15:00+08:00", "min_minutes": 40, "location": "Aula Gedung B lt. 3" },
         { "id": "s_6", "title": "Jeda", "start": "2026-12-10T14:15:00+08:00", "end": "2026-12-10T14:25:00+08:00", "min_minutes": 10, "location": "Aula Gedung B lt. 3" },
-        { "id": "s_7", "title": "Segmen 2: tanya jawab antarpasangan calon", "start": "2026-12-10T14:25:00+08:00", "end": "2026-12-10T14:55:00+08:00", "min_minutes": 25, "location": "Aula Gedung B lt. 3" },
-        { "id": "s_8", "title": "Segmen 3: pertanyaan audiens", "start": "2026-12-10T14:55:00+08:00", "end": "2026-12-10T15:30:00+08:00", "min_minutes": 30, "location": "Aula Gedung B lt. 3" },
+        { "id": "s_7", "title": "Segmen 2: tanya jawab antarpasangan calon", "start": "2026-12-10T14:25:00+08:00", "end": "2026-12-10T14:55:00+08:00", "min_minutes": 30, "location": "Aula Gedung B lt. 3" },
+        { "id": "s_8", "title": "Segmen 3: pertanyaan audiens", "start": "2026-12-10T14:55:00+08:00", "end": "2026-12-10T15:30:00+08:00", "min_minutes": 35, "location": "Aula Gedung B lt. 3" },
         { "id": "s_9", "title": "Pernyataan penutup", "start": "2026-12-10T15:30:00+08:00", "end": "2026-12-10T15:40:00+08:00", "min_minutes": 10, "location": "Aula Gedung B lt. 3" },
         { "id": "s_10", "title": "Penutupan dan foto bersama", "start": "2026-12-10T15:40:00+08:00", "end": "2026-12-10T16:00:00+08:00", "min_minutes": 15, "location": "Aula Gedung B lt. 3" }
       ]

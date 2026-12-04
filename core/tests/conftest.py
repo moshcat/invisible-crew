@@ -3,7 +3,7 @@ from __future__ import annotations
 import atexit
 import os
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -20,9 +20,11 @@ os.environ["DATA_DIR"] = _TEST_DATA_DIR.name
 os.environ.pop("KIROCREW_HOME", None)
 os.environ.pop("KIROCREW_APP_NAME", None)
 
+from invisible_crew.agent import FakeAgentGateway
 from invisible_crew.app import Deps, create_app
 from invisible_crew.config import Settings
 from invisible_crew.crew import CrewLoader
+from invisible_crew.scheduler import ManualScheduler
 from invisible_crew.store import SqliteStore
 
 
@@ -32,11 +34,6 @@ class FakeClock:
 
     def now(self) -> datetime:
         return self.current
-
-
-@dataclass(slots=True)
-class FakeAgentGateway:
-    responses: dict[tuple[str, str], str] = field(default_factory=dict)
 
 
 @pytest.fixture
@@ -83,7 +80,7 @@ def deps(
         agent=fake_agent,
         memory=object(),
         renderer=object(),
-        scheduler=object(),
+        scheduler=ManualScheduler(store),
     )
 
 

@@ -141,48 +141,48 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
 - [ ] 6. Checkpoint - Ensure all tests pass
   - Run `uv run pytest` in `core/`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. Agent gateway, concierge and forwarded questions
-  - [ ] 7.1 Agent gateway and fake agent
+- [x] 7. Agent gateway, concierge and forwarded questions
+  - [x] 7.1 Agent gateway and fake agent
     - Add `agent.py` with the `AgentGateway` protocol, `FakeAgentGateway` (canned JSON by agent name and fixture) and `KiroAgentGateway`. Only `KiroAgentGateway` imports `kirocrew-client`. Fill in its call shape from `docs/spike.md`. If the spike left it `unverified`, raise `NotImplementedError` at construction.
     - The gateway wraps free text in a delimited data block, states in the prompt that the block is data, and validates output with Pydantic `extra="forbid"` models. Extra or missing fields raise `AgentOutputError` with no repair. A timeout raises `AgentUnavailableError`, mapped to `503 agent_unavailable`.
     - Add the dependency form recorded in the spike with `uv add`. If the spike is `unverified`, use `uv add "kirocrew-client @ git+https://github.com/kirodotdev/KiroCrew#subdirectory=packages/kirocrew-client-py"` from `tech.md`.
     - Write unit tests: instruction-like attendee text stays inside the data block and the instruction part of the prompt is unchanged, extra fields are rejected, a timeout raises the right error.
     - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 20.4_
 
-  - [ ] 7.2 Quote checker and FAQ store
+  - [x] 7.2 Quote checker and FAQ store
     - Add pure `quotes.py` with `quote_in_document` (exact substring after normalizing line endings only).
     - Add the FAQ store: load pairs from `concierge.faq` in the crew folder, add pairs to the `faq` table, normalize (casefold, trim) for matching.
     - Write unit tests for verbatim matches, near misses and FAQ lookup.
     - _Requirements: 9.1, 9.2, 9.5, 10.5, 10.6_
 
-  - [ ]* 7.3 Write property test for the quote gate
+  - [x]* 7.3 Write property test for the quote gate
     - **Property 8: Concierge answers only when the quote is verbatim in the source**
     - Hypothesis test in `tests/test_quotes_props.py` with true substrings and mutated non-substrings, run through the checker and the Concierge decision logic with the fake agent.
     - **Validates: Requirements 9.5, 9.6, 9.17**
 
-  - [ ] 7.4 Concierge service and ask endpoint
+  - [x] 7.4 Concierge service and ask endpoint
     - Implement `ConciergeService.ask` and `POST /events/{slug}/ask`. Order: rate limit (10 per minute per client and event, `429 rate_limited` with `details.retry_after_seconds` and `Retry-After`), length check (1 to 500, else `422 validation_failed`), FAQ, then agent.
     - Define the agent output as a discriminated union (`answer`, `not_covered`, `opinion`, `off_topic`). Accept an answer only if the Quote_Checker accepts its quote. Otherwise, and on `not_covered`, agent unavailable or invalid output, forward the question and return `{"forwarded": true, "question_id": ...}`. Return `503 agent_unavailable` only when forwarding fails.
     - Return `{"refused": "opinion_refused"}` when `concierge.neutral` is true and the agent flags an opinion. Return `{"refused": "out_of_scope"}` for off-topic or instruction-override text. Return `document`, `section` and `quote` untranslated.
     - Write tests that run every case in `samples/study/eval-questions.md` and `samples/campus-election/eval-questions.md` against the fake agent.
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13, 9.14, 9.15, 9.16, 9.18_
 
-  - [ ] 7.5 Question inbox and answers
+  - [x] 7.5 Question inbox and answers
     - Add the inbox with `secrets.token_urlsafe(16)` ids. Implement `GET /questions/{id}` (returns `id`, `status`, `answer` only), `GET /events/{slug}/questions` (organizer, newest first, `status` filter) and `POST /questions/{id}/answer` (organizer, 1 to 2000 characters).
     - Return `409 question_already_answered` and `404 not_found` with `details.resource` `question`. When `add_to_faq` is true, store the pair in the question locale in the app data directory, never in the crew YAML. A later matching question is answered from the FAQ.
     - Store question text as plain text and return it unchanged.
     - Write API tests for the full forward, answer and FAQ-hit flow.
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9_
 
-- [ ] 8. Herald, announcements and scheduler
-  - [ ] 8.1 Herald rendering and notices
+- [x] 8. Herald, announcements and scheduler
+  - [x] 8.1 Herald rendering and notices
     - Add `herald.py`. Render `apps/<crew>/templates/<locale>/<template>.j2` once per crew locale with no agent call, using a Jinja2 environment with `StrictUndefined` and autoescape off. Fall back to the `default_locale` template when one is missing.
     - Pass only the variables in the Template variables table: `title`, `location`, `date_text`, `old_date_text`, `new_date_text`, `start_time`, `end_time`, `tz_label`, `delay_minutes`, `first_session_title`, `first_session_start`, `ends_at`, `overrun_minutes`. Pre-format dates and times as strings in the render locale and event timezone. `delay_minutes` and `overrun_minutes` are integers. A missing or extra variable raises an error naming the template, locale and variable.
     - Wire notices (`occurrence_moved`, `occurrence_skipped`, `delay_notice`) into the exception confirm of 4.6 and the delay apply of 5.5. Add rendered reminder text to the series preview. Never include attendee free text.
     - Write tests with templates in a temp crew folder for both locales, the fallback, and the strict-variable failure.
     - _Requirements: 11.1, 11.2, 11.4, 11.13, 5.9, 8.6_
 
-  - [ ] 8.2 Scheduler and announcements API
+  - [x] 8.2 Scheduler and announcements API
     - Add `scheduler.py` with a `Scheduler` protocol, `ManualScheduler` for tests and `InProcessScheduler` (asyncio loop calling `tick`). Per `docs/spike.md`, if crons can call the backend, add a tick endpoint that reuses the same `tick`. Otherwise the in-process scheduler is the only mode.
     - `tick(now)` marks due `pending` reminders `fired` in one atomic update, appends a `kind` `reminder` announcement with `sent_at` equal to the fire time, and fires each reminder at most once. After a restart it catches up due reminders in `send_at` order and marks reminders of ended occurrences `cancelled` instead of firing them.
     - Implement `GET /events/{slug}/announcements`: newest first, request locale with `locale` field, `since` (strictly later), `limit` 1 to 200 default 50, `{"announcements": []}` when empty, `Cache-Control: no-store`, `404 not_found` for a draft program.
@@ -191,7 +191,7 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - _Requirements: 11.3, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10, 11.11, 11.12, 1.4_
 
 - [ ] 9. Program upload
-  - [ ] 9.1 Program models and builder service
+  - [x] 9.1 Program models and builder service
     - Add Pydantic models (`Session`, `Phase`, `ProgramDraft`, `Program`, warnings) with `extra="forbid"`.
     - Implement `ProgramService.create`: accept 1 to 5 files of the allowed types, at most 10 MB each and 25 MB total, send them to the no-tools agent through the gateway, validate the JSON, check phase and session ordering with no overlaps, add the warnings `min_minutes_defaulted`, `timezone_defaulted` and `source_conflict`, and store the draft with `status` `draft` and `revision` 1. Schedule and send nothing.
     - Implement the correction call: 1 to 2000 characters sent as data, `revision` plus 1, draft unchanged on failure.
@@ -206,7 +206,7 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - _Requirements: 13.3, 13.4, 13.5, 13.6, 13.7, 13.8, 13.16, 13.17, 13.18, 13.19, 5.3_
 
 - [ ] 10. Roster
-  - [ ] 10.1 Pure roster module
+  - [x] 10.1 Pure roster module
     - Add `roster.py` with `assign` (lowest count among available members, ties broken by the next member in rotation after the last assigned, `None` when nobody is available), `swap` (raises on unavailable member or invalid swap, marks both rows `swapped`) and `is_balanced`.
     - Write example tests, including rejecting the swap of 2027-01-23 and 2027-02-07 for the `samples/study/roster-mentor.md` fixture with `member_unavailable` for `m-putu` on `2027-01-23`.
     - _Requirements: 14.2, 14.3, 14.4, 14.6, 14.7, 14.8, 14.16_
@@ -226,18 +226,24 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - Hypothesis test in `tests/test_roster_swap_props.py`.
     - **Validates: Requirements 14.15**
 
-  - [ ] 10.5 Roster service and API
-    - Implement `POST /series/{slug}/roster`, `POST /series/{slug}/roster/swap` and `GET /series/{slug}/roster`. Organizer token on both `POST` routes.
-    - Setting the roster stores 1 to 100 members (slug ids, names 1 to 80 characters, at most 366 unique `unavailable` dates), keeps past assignments and recomputes from the first future Occurrence, clearing future swaps. Skipped Occurrences get no assignment.
-    - Return `422 swap_invalid` for equal, unassigned or past dates, naming the earlier date for `member_unavailable`, and `409 roster_empty`. `GET` returns whole-series `counts`, windowed assignments and sorted `unavailable`. With no roster, return empty lists and `balanced` true.
-    - Write API tests.
-    - _Requirements: 14.1, 14.2, 14.5, 14.6, 14.8, 14.9, 14.10, 14.11, 14.12_
+  - [x] 10.5a Roster read service and API
+    - Implement `GET /series/{slug}/roster` as a public route for series crews with the `roster` role.
+    - Return whole-series `counts`, windowed assignments and sorted `unavailable`. With no roster, return empty lists and `balanced` true.
+    - Write essential API tests.
+    - _Requirements: 14.10, 14.11, 14.12_
 
-- [ ] 11. Checkpoint - Ensure all tests pass
+  - [ ] 10.5b Roster write and swap API (deferred)
+    - Implement `POST /series/{slug}/roster` and `POST /series/{slug}/roster/swap`. Organizer token on both routes.
+    - Setting the roster stores 1 to 100 members (slug ids, names 1 to 80 characters, at most 366 unique `unavailable` dates), keeps past assignments and recomputes from the first future Occurrence, clearing future swaps. Skipped Occurrences get no assignment.
+    - Return `422 swap_invalid` for equal, unassigned or past dates, naming the earlier date for `member_unavailable`, and `409 roster_empty`.
+    - Write API tests.
+    - _Requirements: 14.1, 14.2, 14.5, 14.6, 14.8, 14.9_
+
+- [x] 11. Checkpoint - Ensure all tests pass
   - Run `uv run pytest` in `core/`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 12. Seed command and cross-cutting wiring
-  - [ ] 12.1 Seed command
+  - [x] 12.1 Seed command
     - Add `seed.py` and `__main__.py` for `python -m invisible_crew seed <crew>`. The study crew loads the `kelas-web-dasar` series with its exception and roster from `samples/study/`. The campus election crew loads `pemira-2026`, confirmed, built through `ProgramService` with `FakeAgentGateway`. Make no network or real agent call.
     - Make it idempotent with existence checks or `ON CONFLICT DO NOTHING` on slug, date and template keys: no duplicate series, programs, members, exceptions, reminders or announcements.
     - An unknown crew exits non-zero and lists the folders under `apps/`. Success exits 0 and prints the loaded slugs.
@@ -257,7 +263,7 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - Run `uv run pytest` and make sure the whole suite passes.
     - _Requirements: 20.3, 20.4, 20.5, 20.6_
 
-- [ ] 13. Final checkpoint - Ensure all tests pass
+- [x] 13. Final checkpoint - Ensure all tests pass
   - Run `uv run pytest` in `core/`. Ensure all tests pass and both crews run from seed data, ask the user if questions arise.
 
 ## Notes

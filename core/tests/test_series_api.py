@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
@@ -103,6 +104,7 @@ def test_series_preview_is_bounded_and_leaves_store_unchanged(
             "template": "reminder_hour_before",
             "send_at": "2027-01-09T08:00:00+08:00",
             "occurrence_date": "2027-01-09",
+            "text": "reminder_hour_before",
         }
     ]
     assert body["reminder_count"] == 12
@@ -276,6 +278,7 @@ def test_exception_preview_is_unchanged_and_confirm_reschedules_reminders(
     assert preview.json()["confirmed"] is False
     assert preview.json()["notice"] == {
         "template": "occurrence_moved",
+        "text": "occurrence_moved",
         "announcement_id": None,
     }
     assert preview.json()["reminders_cancelled"] == 1
@@ -284,6 +287,7 @@ def test_exception_preview_is_unchanged_and_confirm_reschedules_reminders(
     assert confirmed.json()["confirmed"] is True
     assert confirmed.json()["occurrence"]["date"] == "2027-01-17"
     assert confirmed.json()["notice"]["announcement_id"].startswith("an_")
+    assert confirmed.json()["notice"]["text"] == "occurrence_moved"
     old_reminder = store.fetch_one(
         "SELECT state FROM reminders WHERE slug = ? AND occurrence_date = ?",
         ("weekly-lab", "2027-01-16"),
@@ -295,7 +299,15 @@ def test_exception_preview_is_unchanged_and_confirm_reschedules_reminders(
     assert old_reminder["state"] == "cancelled"
     assert tuple(new_reminder) == ("pending", "2027-01-17T08:00:00+08:00")
     assert store.fetch_one("SELECT COUNT(*) AS count FROM exceptions")["count"] == 1
-    assert store.fetch_one("SELECT COUNT(*) AS count FROM announcements")["count"] == 1
+    announcement = store.fetch_one(
+        "SELECT kind, template, texts FROM announcements WHERE slug = ?",
+        ("weekly-lab",),
+    )
+    assert tuple(announcement)[:2] == ("notice", "occurrence_moved")
+    assert json.loads(announcement["texts"]) == {
+        "en": "occurrence_moved",
+        "id": "occurrence_moved",
+    }
 
 
 @pytest.mark.parametrize(
@@ -364,7 +376,7 @@ def test_exception_rejects_second_change_for_same_date(
     tmp_path: Path,
 ) -> None:
     payload = _series_payload(reminders=[], confirm=True)
-    with _client_with_templates(deps, tmp_path, []) as client:
+    with _client_with_templates(deps, tmp_path, ["occurrence_skipped"]) as client:
         assert (
             client.post("/api/series", json=payload, headers=ORGANIZER_HEADERS).status_code
             == 201
@@ -389,6 +401,8 @@ def test_exception_rejects_second_change_for_same_date(
         )
 
     assert first.status_code == 201
+    assert first.json()["notice"]["template"] == "occurrence_skipped"
+    assert first.json()["notice"]["text"] == "occurrence_skipped"
     assert second.status_code == 409
     assert second.json() == {
         "error": {

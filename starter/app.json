@@ -1,0 +1,9 @@
+{
+  "name": "starter-crew",
+  "version": "0.1.0",
+  "displayName": "Starter Crew",
+  "description": "A replaceable starter for a recurring community program, demonstrated with a four-week book club.",
+  "agents": [
+    "agents/concierge.json"
+  ]
+}
