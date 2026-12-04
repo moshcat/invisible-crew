@@ -9,7 +9,10 @@ import {
   translateApiError,
   translateError,
   useLocale,
+  type MessageKey,
 } from '../../i18n/index.ts'
+import { KNOWN_FIELD_ERROR_CODES, mapFieldErrors, validationFields } from '../../lib/validation/mapFieldErrors.ts'
+import { isValidTimezone } from '../../lib/validation/seriesValidation.ts'
 import { isApiError } from '../../lib/api/apiClient.ts'
 import { postProgramConfirm, postProgramCorrection, uploadProgram } from '../../lib/api/contractApi.ts'
 import type { Program, ProgramConfirmResponse } from '../../lib/api/contractTypes.ts'
@@ -39,6 +42,36 @@ const INPUT_CLASS =
 const BUTTON_CLASS =
   'min-h-11 min-w-11 self-start rounded-md border-2 border-fg bg-panel px-4 text-base font-semibold text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 
+const UPLOAD_FIELDS = ['slug', 'title', 'timezone'] as const
+type UploadField = (typeof UPLOAD_FIELDS)[number]
+
+/** Indonesian zones first, then every IANA zone the browser knows (for the datalist). */
+const TIMEZONE_SUGGESTIONS: readonly string[] = (() => {
+  const first = ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura']
+  let all: string[] = []
+  try {
+    all = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
+  } catch {
+    all = []
+  }
+  return [...first, ...all.filter((zone) => !first.includes(zone))]
+})()
+
+function uploadFieldMessage(field: UploadField, code: string): string {
+  if (field === 'timezone' && code === 'invalid') return t('program_panel.timezone_invalid')
+  const known = KNOWN_FIELD_ERROR_CODES.includes(code) ? code : 'generic'
+  return t(`field_errors.${known}` as MessageKey)
+}
+
+function FieldError({ id, message }: { id: string; message: string | undefined }) {
+  if (message === undefined) return null
+  return (
+    <p id={id} className="text-sm text-danger">
+      {message}
+    </p>
+  )
+}
+
 function details(error: unknown): Record<string, unknown> {
   if (!isApiError(error)) return {}
   const value = error.details
@@ -67,6 +100,8 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
   const [titleInput, setTitleInput] = useState('')
   const [timezoneInput, setTimezoneInput] = useState('')
   const [uploadNotice, setUploadNotice] = useState<Notice | null>(null)
+  /** Translated error under each upload field, from client checks or `validation_failed` / `slug_taken`. */
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<UploadField, string>>>({})
 
   // Draft and correction
   const [draft, setDraft] = useState<Program | null>(null)
@@ -91,6 +126,23 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
       setConfirmOpen(false)
     },
     onError: (error, request) => {
+      if (isApiError(error) && error.code === 'slug_taken') {
+        setFieldErrors({ slug: translateError('slug_taken') })
+        setUploadNotice(null)
+        return
+      }
+      if (isApiError(error) && error.code === 'validation_failed') {
+        const mapped = mapFieldErrors(validationFields(error.details), UPLOAD_FIELDS)
+        const next: Partial<Record<UploadField, string>> = {}
+        for (const field of UPLOAD_FIELDS) {
+          const code = mapped.byPath[field]
+          if (code !== undefined) next[field] = uploadFieldMessage(field, code)
+        }
+        setFieldErrors(next)
+        // Only fall back to the page-level message for errors no field shows.
+        setUploadNotice(mapped.unmapped > 0 || Object.keys(next).length === 0 ? requestNotice(error, request.files) : null)
+        return
+      }
       setUploadNotice(requestNotice(error, request.files))
     },
   })
@@ -179,6 +231,12 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
     }
     const title = titleInput.trim()
     const timezone = timezoneInput.trim()
+    if (timezone !== '' && !isValidTimezone(timezone)) {
+      setFieldErrors({ timezone: uploadFieldMessage('timezone', 'invalid') })
+      setUploadNotice(null)
+      return
+    }
+    setFieldErrors({})
     setUploadNotice(null)
     upload.mutate({
       slug: programSlug,
@@ -253,9 +311,15 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
               type="text"
               required
               value={slugInput}
-              onChange={(event) => setSlugInput(event.target.value)}
-              className={INPUT_CLASS}
+              onChange={(event) => {
+                setSlugInput(event.target.value)
+                setFieldErrors(({ slug: _slug, ...rest }) => rest)
+              }}
+              aria-invalid={fieldErrors.slug !== undefined}
+              aria-describedby={fieldErrors.slug !== undefined ? `${ids}-slug-error` : undefined}
+              className={`${INPUT_CLASS} font-mono`}
             />
+            <FieldError id={`${ids}-slug-error`} message={fieldErrors.slug} />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor={`${ids}-title`} className="font-medium">
@@ -265,9 +329,15 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
               id={`${ids}-title`}
               type="text"
               value={titleInput}
-              onChange={(event) => setTitleInput(event.target.value)}
+              onChange={(event) => {
+                setTitleInput(event.target.value)
+                setFieldErrors(({ title: _title, ...rest }) => rest)
+              }}
+              aria-invalid={fieldErrors.title !== undefined}
+              aria-describedby={fieldErrors.title !== undefined ? `${ids}-title-error` : undefined}
               className={INPUT_CLASS}
             />
+            <FieldError id={`${ids}-title-error`} message={fieldErrors.title} />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor={`${ids}-timezone`} className="font-medium">
@@ -277,10 +347,27 @@ export default function ProgramPanel({ slug }: ProgramPanelProps) {
               id={`${ids}-timezone`}
               type="text"
               placeholder="Asia/Makassar"
+              list={`${ids}-timezones`}
+              autoComplete="off"
+              spellCheck={false}
               value={timezoneInput}
-              onChange={(event) => setTimezoneInput(event.target.value)}
-              className={INPUT_CLASS}
+              onChange={(event) => {
+                setTimezoneInput(event.target.value)
+                setFieldErrors(({ timezone: _timezone, ...rest }) => rest)
+              }}
+              aria-invalid={fieldErrors.timezone !== undefined}
+              aria-describedby={`${ids}-timezone-hint${fieldErrors.timezone !== undefined ? ` ${ids}-timezone-error` : ''}`}
+              className={`${INPUT_CLASS} font-mono`}
             />
+            <datalist id={`${ids}-timezones`}>
+              {TIMEZONE_SUGGESTIONS.map((zone) => (
+                <option key={zone} value={zone} />
+              ))}
+            </datalist>
+            <p id={`${ids}-timezone-hint`} className="text-sm text-fg-muted">
+              {t('program_panel.timezone_hint')}
+            </p>
+            <FieldError id={`${ids}-timezone-error`} message={fieldErrors.timezone} />
           </div>
           {uploadNotice !== null && <NoticeBox notice={uploadNotice} />}
           {upload.isPending && (
