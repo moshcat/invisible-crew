@@ -44,7 +44,12 @@ export function renderPlugins(
   plugins.forEach((plugin, index) => {
     if (!Object.hasOwn(registry, plugin.id)) return
     out.push(
-      <div key={`${index}-${plugin.id}`} data-plugin={plugin.id}>
+      <div
+        key={`${index}-${plugin.id}`}
+        id={`plugin-${plugin.id}`}
+        data-plugin={plugin.id}
+        className="scroll-mt-4 rounded-md border border-line bg-panel p-4 shadow-sm lg:p-5"
+      >
         <ErrorBoundary>{registry[plugin.id](plugin.config, ctx)}</ErrorBoundary>
       </div>,
     )

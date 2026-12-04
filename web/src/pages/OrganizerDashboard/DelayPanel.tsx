@@ -39,7 +39,10 @@ const PREVIEW_TERMINAL_CODES: readonly string[] = ['no_event_today', 'event_ende
 const APPLY_STALE_CODES: readonly string[] = ['no_pending_delay', 'delay_preview_stale']
 
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 rounded-md border-2 border-fg bg-panel px-4 text-base font-semibold text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-h-11 min-w-11 rounded-md border border-line-strong bg-transparent px-4 text-base font-medium text-fg hover:bg-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:opacity-60'
+
+const PRIMARY_BUTTON_CLASS =
+  'min-h-11 min-w-11 rounded-md border border-accent bg-accent px-5 text-base font-medium text-on-accent hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:opacity-60'
 
 /** Parses the minutes field. Returns the integer when it is 1 to 240, else `null`. */
 export function parseDelayMinutes(value: string): number | null {
@@ -167,12 +170,21 @@ export default function DelayPanel({ slug }: { slug: string }) {
 
   return (
     <section aria-labelledby={headingId} data-panel="delay" className="flex flex-col gap-4">
-      <h3 id={headingId} className="text-lg font-semibold">
-        {t('delay.heading')}
-      </h3>
-      <p className="text-base text-fg-secondary">{t('delay.intro')}</p>
+      <div className="flex flex-col gap-1">
+        <h3 id={headingId} className="flex items-center gap-2 font-display text-lg font-semibold">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 text-warning" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+          {t('delay.heading')}
+        </h3>
+        <p className="text-base text-fg-secondary">{t('delay.intro')}</p>
+      </div>
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2 sm:flex-row sm:items-end">
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="flex flex-col gap-2 rounded-md border border-line bg-card p-4 sm:flex-row sm:items-end sm:gap-3"
+      >
         <div className="flex flex-col gap-1">
           <label htmlFor={inputId} className="text-base font-medium">
             {t('delay.minutes_label')}
@@ -188,7 +200,7 @@ export default function DelayPanel({ slug }: { slug: string }) {
             onChange={(event) => setMinutesInput(event.target.value)}
             aria-describedby={hintId}
             aria-invalid={minutesInput !== '' && minutes === null}
-            className="min-h-11 w-40 rounded-md border border-line-strong px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="min-h-11 w-40 rounded-md border border-line-strong bg-panel px-3 font-mono text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
           <p id={hintId} className="text-sm text-fg-muted">
             {t('delay.minutes_hint', { min: DELAY_MIN_MINUTES, max: DELAY_MAX_MINUTES })}
@@ -197,7 +209,7 @@ export default function DelayPanel({ slug }: { slug: string }) {
         <button
           type="submit"
           disabled={minutes === null || previewMutation.isPending}
-          className={`${BUTTON_CLASS} sm:mb-7`}
+          className={`${PRIMARY_BUTTON_CLASS} sm:mb-7`}
         >
           {previewMutation.isPending ? t('common.loading') : t('delay.submit')}
         </button>
@@ -247,9 +259,17 @@ export default function DelayPanel({ slug }: { slug: string }) {
       )}
 
       {preview !== null && (
-        <div className="flex flex-col gap-4" data-preview-minutes={preview.minutes}>
-          <div className="flex flex-col gap-1">
-            <h4 className="text-base font-semibold">{t('delay.preview_heading', { minutes: preview.minutes })}</h4>
+        <div
+          className="flex flex-col gap-4 rounded-lg border border-line bg-raised p-4 shadow-sm"
+          data-preview-minutes={preview.minutes}
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <h4 className="flex items-center gap-2 font-display text-base font-semibold">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-warning" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 4 2.5 20h19L12 4ZM12 10v4M12 17h.01" />
+              </svg>
+              {t('delay.preview_heading', { minutes: preview.minutes })}
+            </h4>
             {expired ? (
               <div role="status" className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/10 p-3">
                 <p className="text-base">{t('delay.expired')}</p>
@@ -263,9 +283,9 @@ export default function DelayPanel({ slug }: { slug: string }) {
                 </button>
               </div>
             ) : (
-              <p className="text-sm text-fg-secondary">
+              <p className="self-start rounded-full border border-warning/40 bg-warning/10 px-3 py-1 text-sm text-fg-secondary">
                 {t('delay.expires_in')}{' '}
-                <time role="timer" dateTime={`PT${secondsLeft}S`} className="font-mono font-semibold">
+                <time role="timer" dateTime={`PT${secondsLeft}S`} className="font-mono font-semibold text-warning">
                   {formatCountdown(secondsLeft)}
                 </time>
               </p>
@@ -325,15 +345,18 @@ type PlanCardProps = {
 
 function PlanCard({ name, plan, remaining, locale, canApply, onApply }: PlanCardProps) {
   return (
-    <article data-plan={name} className="flex flex-col gap-3 rounded-md border border-line bg-panel p-4">
+    <article
+      data-plan={name}
+      className="flex flex-col gap-3 rounded-md border border-line bg-code p-4 transition-colors hover:border-accent/60"
+    >
       <div className="flex flex-col gap-1">
-        <h5 className="text-base font-semibold">{t(PLAN_LABEL[name])}</h5>
+        <h5 className="font-display text-base font-semibold text-link">{t(PLAN_LABEL[name])}</h5>
         <p className="text-sm text-fg-secondary">{t(PLAN_DESCRIPTION[name])}</p>
       </div>
       <PlanTimes plan={plan} remaining={remaining} locale={locale} />
       <PlanTotals plan={plan} locale={locale} />
       {canApply && (
-        <button type="button" onClick={onApply} className={`${BUTTON_CLASS} self-start`}>
+        <button type="button" onClick={onApply} className={`${PRIMARY_BUTTON_CLASS} self-start`}>
           {t('delay.apply', { plan: t(PLAN_LABEL[name]) })}
         </button>
       )}
@@ -344,19 +367,19 @@ function PlanCard({ name, plan, remaining, locale, canApply, onApply }: PlanCard
 function PlanTimes({ plan, remaining, locale }: { plan: DelayPlan; remaining: RemainingSession[]; locale: Locale }) {
   const byId = new Map(remaining.map((session) => [session.id, session]))
   return (
-    <ol className="flex flex-col gap-2">
+    <ol className="flex flex-col divide-y divide-line overflow-hidden rounded-sm border border-line">
       {plan.sessions.map((session) => {
         const before = byId.get(session.id)
         return (
-          <li key={session.id} data-session-id={session.id} className="flex flex-col text-base">
+          <li key={session.id} data-session-id={session.id} className="flex flex-col gap-0.5 px-3 py-2 text-base">
             <span className="font-medium">{before?.title || session.id}</span>
-            <span>
+            <span className="font-mono text-sm text-link">
               <time dateTime={session.start}>{formatEventTime(session.start, locale)}</time>
               {'–'}
               <time dateTime={session.end}>{formatEventTime(session.end, locale)}</time>
             </span>
             {before !== undefined && (
-              <span className="text-sm text-fg-muted">
+              <span className="font-mono text-xs text-fg-muted line-through decoration-fg-muted/60">
                 {t('delay.session_was', {
                   start: formatEventTime(before.start, locale),
                   end: formatEventTime(before.end, locale),
@@ -372,7 +395,7 @@ function PlanTimes({ plan, remaining, locale }: { plan: DelayPlan; remaining: Re
 
 function PlanTotals({ plan, locale }: { plan: DelayPlan; locale: Locale }) {
   return (
-    <dl className="flex flex-col gap-1 text-base">
+    <dl className="flex flex-col gap-1 text-sm text-fg-secondary">
       <div className="flex gap-2">
         <dt className="font-medium">{t('delay.ends_at')}</dt>
         <dd>
