@@ -4,6 +4,7 @@
 import { setupWorker, type SetupWorker } from 'msw/browser'
 import { parseCrewMap, type CrewMap } from '../lib/crew/crewRegistry.ts'
 import { createMockHandlers } from './handlers/index.ts'
+import { persistMockState } from './state.ts'
 
 /** The crew map from `VITE_CREWS`, or `undefined` when it cannot be parsed. */
 function crewMapFromEnv(): CrewMap | undefined {
@@ -22,6 +23,8 @@ export function createMockWorker(crewMap: CrewMap | undefined = crewMapFromEnv()
 
 /** Registers and starts the mock service worker. Resolves once requests are intercepted. */
 export async function startMockWorker(): Promise<SetupWorker> {
+  // A reload keeps the demo's changes (applied delays, answers, new events) in this tab.
+  persistMockState(window.sessionStorage)
   const worker = createMockWorker()
   // Requests no handler matches (Vite modules, assets) go to the network unchanged.
   await worker.start({ onUnhandledFrame: 'bypass' })
