@@ -412,5 +412,10 @@
   "dashboard.not_created_cta": "Create the event",
   "dashboard.today_not_found": "No schedule yet, because the event has not been created.",
   "program_panel.timezone_hint": "An IANA zone name, for example Asia/Jakarta (WIB), Asia/Makassar (WITA) or Asia/Jayapura (WIT). Leave empty to use the crew zone.",
-  "program_panel.timezone_invalid": "Unknown time zone. Pick one from the list, for example Asia/Makassar."
+  "program_panel.timezone_invalid": "Unknown time zone. Pick one from the list, for example Asia/Makassar.",
+  "public_page.tabs_label": "Event page sections",
+  "public_page.tab_schedule": "Schedule",
+  "public_page.tab_news": "News",
+  "public_page.tab_ask": "Ask",
+  "public_page.tab_checkin": "Check-in"
 }

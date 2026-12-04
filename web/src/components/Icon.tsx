@@ -29,6 +29,7 @@ const PATHS = {
 } as const
 
 export type DashboardIconName = keyof typeof PATHS
+export type IconName = DashboardIconName
 
 /** `className` must include a `size-*` class; without one, `size-4` is added so the SVG never fills its parent. */
 export default function DashboardIcon({ name, className = 'size-4' }: { name: DashboardIconName; className?: string }) {

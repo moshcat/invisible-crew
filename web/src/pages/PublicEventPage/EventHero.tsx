@@ -21,7 +21,13 @@ const STATUS_PILL: Record<TodayStatus, string> = {
  * running now and the next one. Reads the Timeline_View's `today` data, so it
  * sends no request of its own; renders nothing until that data has loaded.
  */
-export default function EventHero({ today }: { today: TodayResponse | undefined }) {
+type EventHeroProps = {
+  today: TodayResponse | undefined
+  /** On phones, shrink to the title line (the active tab is not the schedule). */
+  compact?: boolean
+}
+
+export default function EventHero({ today, compact = false }: EventHeroProps) {
   useLocale()
   if (today === undefined) return null
 
@@ -30,8 +36,12 @@ export default function EventHero({ today }: { today: TodayResponse | undefined 
   const showSessions = today.status === 'live' || today.status === 'upcoming'
 
   return (
-    <header className="flex min-w-0 flex-col gap-5 rounded-lg border border-line bg-raised p-5 shadow-sm sm:p-8">
-      <div className="flex min-w-0 flex-col gap-3">
+    <header
+      className={`flex min-w-0 flex-col rounded-lg border border-line bg-raised shadow-sm lg:gap-5 lg:p-8 ${
+        compact ? 'gap-2 p-4' : 'gap-4 p-4 sm:p-6'
+      }`}
+    >
+      <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
         <div className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium ${STATUS_PILL[today.status]}`}
@@ -47,13 +57,17 @@ export default function EventHero({ today }: { today: TodayResponse | undefined 
             </span>
           )}
         </div>
-        <p className="font-display text-3xl font-semibold tracking-tight break-words text-fg sm:text-4xl">
+        <p
+          className={`font-display font-semibold tracking-tight break-words text-fg lg:text-4xl ${
+            compact ? 'text-lg' : 'text-2xl sm:text-3xl'
+          }`}
+        >
           {today.title}
         </p>
       </div>
 
       {showSessions && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className={`grid-cols-2 gap-2 sm:gap-3 ${compact ? 'hidden lg:grid' : 'grid'}`}>
           <SessionTile
             labelKey="public_page.now"
             emptyKey="public_page.nothing_now"
@@ -65,7 +79,8 @@ export default function EventHero({ today }: { today: TodayResponse | undefined 
         </div>
       )}
 
-      <div className="flex flex-wrap gap-3">
+      {/* Phones reach these through the bottom tab bar. */}
+      <div className="hidden flex-wrap gap-3 lg:flex">
         <a
           href="#ask"
           className="inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-5 font-display text-base font-medium text-on-accent no-underline hover:bg-accent-hover hover:text-on-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page"
@@ -100,7 +115,7 @@ function SessionTile({
 }) {
   return (
     <div
-      className={`flex min-w-0 flex-col gap-1 rounded-md border p-4 ${
+      className={`flex min-w-0 flex-col gap-1 rounded-md border p-3 sm:p-4 ${
         highlight && session !== undefined ? 'border-accent/50 bg-accent/10' : 'border-line bg-code'
       }`}
     >
@@ -109,12 +124,16 @@ function SessionTile({
         <p className="text-sm text-fg-secondary">{t(emptyKey)}</p>
       ) : (
         <>
-          <p className={`text-base font-medium break-words ${highlight ? 'text-link' : 'text-fg'}`}>{session.title}</p>
-          <p className="font-mono text-sm text-fg-secondary">
+          <p
+            className={`line-clamp-2 text-sm font-medium break-words sm:text-base ${highlight ? 'text-link' : 'text-fg'}`}
+          >
+            {session.title}
+          </p>
+          <p className="font-mono text-xs text-fg-secondary sm:text-sm">
             {formatTime(session.start, timeZone)}–{formatTime(session.end, timeZone)}
           </p>
           {session.location !== '' && (
-            <p className="flex items-center gap-1 text-sm break-words text-fg-muted">
+            <p className="hidden items-center gap-1 text-sm break-words text-fg-muted sm:flex">
               <Icon name="pin" className="size-3.5" />
               {session.location}
             </p>

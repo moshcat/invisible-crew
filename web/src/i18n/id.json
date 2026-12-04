@@ -412,5 +412,10 @@
   "dashboard.not_created_cta": "Buat acara",
   "dashboard.today_not_found": "Belum ada jadwal, karena acaranya belum dibuat.",
   "program_panel.timezone_hint": "Nama zona IANA, misalnya Asia/Jakarta (WIB), Asia/Makassar (WITA) atau Asia/Jayapura (WIT). Kosongkan untuk memakai zona crew.",
-  "program_panel.timezone_invalid": "Zona waktu tidak dikenal. Pilih dari daftar, misalnya Asia/Makassar."
+  "program_panel.timezone_invalid": "Zona waktu tidak dikenal. Pilih dari daftar, misalnya Asia/Makassar.",
+  "public_page.tabs_label": "Bagian halaman acara",
+  "public_page.tab_schedule": "Jadwal",
+  "public_page.tab_news": "Info",
+  "public_page.tab_ask": "Tanya",
+  "public_page.tab_checkin": "Check-in"
 }
