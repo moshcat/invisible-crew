@@ -198,6 +198,63 @@ export function listMockCrews(): { name: string; defaultBaseUrl: string }[] {
   })
 }
 
+// ---------------------------------------------------------------------------
+// Browser persistence: keep the state across page reloads in the same tab.
+// Tests never call `persistMockState`, so they still start from the seeds.
+// ---------------------------------------------------------------------------
+
+/** Bump when the stored shape or the seeds change, so old tabs start fresh. */
+const STORAGE_KEY = 'invisible-crew:mock-state:v1'
+
+function serializeCrews(value: Map<string, MockCrewState>): string {
+  return JSON.stringify([...value], (_key, v: unknown) => (v instanceof Map ? { __map: [...v] } : v))
+}
+
+function deserializeCrews(raw: string): Map<string, MockCrewState> | null {
+  const parsed: unknown = JSON.parse(raw, (_key, v: unknown) =>
+    typeof v === 'object' && v !== null && Array.isArray((v as { __map?: unknown }).__map)
+      ? new Map((v as { __map: [unknown, unknown][] }).__map)
+      : v,
+  )
+  if (!Array.isArray(parsed)) return null
+  const restored = new Map(parsed as [string, MockCrewState][])
+  // Only accept a snapshot of exactly the current sample crews.
+  const expected = listMockCrews().map((c) => c.name)
+  if (restored.size !== expected.length || !expected.every((name) => restored.get(name)?.events instanceof Map)) {
+    return null
+  }
+  return restored
+}
+
+/**
+ * Restores the state saved in `storage` (if any) and saves it again whenever
+ * the page is hidden or unloaded, so a reload keeps applied delays, answers
+ * and created events. The mock clocks keep running, because `clockOriginMs`
+ * is real time. Close the tab (or clear `storage`) to start from the seeds.
+ */
+export function persistMockState(storage: Storage): void {
+  try {
+    const raw = storage.getItem(STORAGE_KEY)
+    if (raw !== null) crews = deserializeCrews(raw)
+  } catch {
+    crews = null
+  }
+  if (crews === null) resetMockState()
+
+  const save = () => {
+    if (crews === null) return
+    try {
+      storage.setItem(STORAGE_KEY, serializeCrews(crews))
+    } catch {
+      // Storage full or unavailable: the next reload starts from the seeds.
+    }
+  }
+  window.addEventListener('pagehide', save)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') save()
+  })
+}
+
 /** Current state of one sample crew. Builds the state on first use. */
 export function getMockCrew(name: string): MockCrewState {
   if (crews === null) resetMockState()
