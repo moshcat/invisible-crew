@@ -2,5 +2,8 @@
   "name": "campus-election-crew",
   "version": "0.1.0",
   "displayName": "Campus Election Crew",
-  "description": "Runs an annual campus election program: phases, debate day timing, rules Q&A and committee handover."
+  "description": "Runs an annual campus election program: phases, debate day timing, rules Q&A and committee handover.",
+  "agents": [
+    "agents/concierge.json"
+  ]
 }

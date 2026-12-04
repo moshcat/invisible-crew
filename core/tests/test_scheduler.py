@@ -6,9 +6,15 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from invisible_crew.agent import FakeAgentGateway
 from invisible_crew.app import Deps, create_app
+from invisible_crew.crew import CrewLoader
+from invisible_crew.models.program import Program
+from invisible_crew.program_service import ProgramService
 from invisible_crew.scheduler import ManualScheduler
 from invisible_crew.store import SqliteStore
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _insert_event(
@@ -31,17 +37,19 @@ def _insert_reminder(
     send_at: str,
     occurrence_end: str,
     *,
+    occurrence_start: str | None = None,
     slug: str = 'weekly-lab',
     template: str = 'reminder_hour_before',
 ) -> None:
     store.execute(
         'INSERT INTO reminders'
-        '(id, slug, occurrence_date, occurrence_end, template, send_at, '
-        'state, fired_at, texts) '
-        "VALUES (?, ?, '2027-01-09', ?, ?, ?, 'pending', NULL, ?)",
+        '(id, slug, occurrence_date, occurrence_start, occurrence_end, template, '
+        'send_at, state, fired_at, texts) '
+        "VALUES (?, ?, '2027-01-09', ?, ?, ?, ?, 'pending', NULL, ?)",
         (
             reminder_id,
             slug,
+            occurrence_start,
             occurrence_end,
             template,
             send_at,
@@ -261,3 +269,194 @@ def test_announcements_empty_limit_validation_and_not_found(
         'code': 'not_found',
         'details': {'resource': 'event'},
     }
+
+
+def test_scheduler_cancels_reminder_when_session_has_started(
+    store: SqliteStore,
+) -> None:
+    _insert_event(store)
+    _insert_reminder(
+        store,
+        'rm_started',
+        '2027-01-09T08:45:00+08:00',
+        '2027-01-09T10:00:00+08:00',
+        occurrence_start='2027-01-09T09:00:00+08:00',
+    )
+
+    fired = ManualScheduler(store).tick(
+        datetime.fromisoformat('2027-01-09T09:00:00+08:00')
+    )
+
+    assert fired == []
+    assert store.fetch_one(
+        'SELECT state FROM reminders WHERE id = ?',
+        ('rm_started',),
+    )['state'] == 'cancelled'
+
+
+def test_scheduler_cancels_reminder_more_than_thirty_minutes_overdue(
+    store: SqliteStore,
+) -> None:
+    _insert_event(store)
+    _insert_reminder(
+        store,
+        'rm_stale',
+        '2027-01-09T08:00:00+08:00',
+        '2027-01-09T10:00:00+08:00',
+        occurrence_start='2027-01-09T09:30:00+08:00',
+    )
+
+    fired = ManualScheduler(store).tick(
+        datetime.fromisoformat('2027-01-09T08:31:00+08:00')
+    )
+
+    assert fired == []
+    assert store.fetch_one(
+        'SELECT state FROM reminders WHERE id = ?',
+        ('rm_stale',),
+    )['state'] == 'cancelled'
+
+
+def test_scheduler_fires_reminder_exactly_thirty_minutes_overdue(
+    store: SqliteStore,
+) -> None:
+    _insert_event(store)
+    _insert_reminder(
+        store,
+        'rm_boundary',
+        '2027-01-09T08:00:00+08:00',
+        '2027-01-09T10:00:00+08:00',
+        occurrence_start='2027-01-09T09:30:00+08:00',
+    )
+    now = datetime.fromisoformat('2027-01-09T08:30:00+08:00')
+
+    fired = ManualScheduler(store).tick(now)
+
+    assert [item.reminder_id for item in fired] == ['rm_boundary']
+    reminder = store.fetch_one(
+        'SELECT state, fired_at FROM reminders WHERE id = ?',
+        ('rm_boundary',),
+    )
+    assert reminder is not None
+    assert dict(reminder) == {'state': 'fired', 'fired_at': now.isoformat()}
+
+
+def test_program_reminders_use_local_day_and_session_occurrences(
+    store: SqliteStore,
+) -> None:
+    crew = CrewLoader().load(ROOT / 'apps' / 'campus-election-crew')
+    program = Program.model_validate(
+        {
+            'slug': 'two-day-program',
+            'title': 'Two-day program',
+            'timezone': 'Asia/Makassar',
+            'status': 'draft',
+            'revision': 1,
+            'phases': [
+                {
+                    'id': 'phase-1',
+                    'title': 'Main phase',
+                    'start_date': '2027-01-09',
+                    'end_date': '2027-01-10',
+                    'sessions': [
+                        {
+                            'id': 'session-1',
+                            'title': 'Opening',
+                            'start': '2027-01-09T09:00:00+08:00',
+                            'end': '2027-01-09T10:00:00+08:00',
+                            'min_minutes': 30,
+                            'location': 'Hall A',
+                        },
+                        {
+                            'id': 'session-2',
+                            'title': 'Debate',
+                            'start': '2027-01-09T13:00:00+08:00',
+                            'end': '2027-01-09T14:30:00+08:00',
+                            'min_minutes': 60,
+                            'location': 'Hall B',
+                        },
+                        {
+                            'id': 'session-3',
+                            'title': 'Results',
+                            'start': '2027-01-10T08:00:00+08:00',
+                            'end': '2027-01-10T09:00:00+08:00',
+                            'min_minutes': 30,
+                            'location': 'Hall C',
+                        },
+                    ],
+                }
+            ],
+            'warnings': [],
+        }
+    )
+    store.execute(
+        'INSERT INTO events(slug, kind, status, revision, json) '
+        "VALUES (?, 'program', 'draft', 1, ?)",
+        (program.slug, program.model_dump_json()),
+    )
+
+    confirmed, reminder_count = ProgramService(
+        store,
+        crew,
+        FakeAgentGateway(),
+    ).confirm(program.slug, program.revision)
+
+    assert confirmed.status == 'confirmed'
+    assert reminder_count == 5
+    day_rows = [
+        dict(row)
+        for row in store.fetch_all(
+            'SELECT occurrence_date, occurrence_start, occurrence_end, session_id, '
+            'send_at FROM reminders WHERE slug = ? '
+            "AND template = 'reminder_day_before' ORDER BY occurrence_date",
+            (program.slug,),
+        )
+    ]
+    assert day_rows == [
+        {
+            'occurrence_date': '2027-01-09',
+            'occurrence_start': '2027-01-09T09:00:00+08:00',
+            'occurrence_end': '2027-01-09T14:30:00+08:00',
+            'session_id': None,
+            'send_at': '2027-01-08T09:00:00+08:00',
+        },
+        {
+            'occurrence_date': '2027-01-10',
+            'occurrence_start': '2027-01-10T08:00:00+08:00',
+            'occurrence_end': '2027-01-10T09:00:00+08:00',
+            'session_id': None,
+            'send_at': '2027-01-09T08:00:00+08:00',
+        },
+    ]
+    session_rows = [
+        dict(row)
+        for row in store.fetch_all(
+            'SELECT occurrence_date, occurrence_start, occurrence_end, session_id, '
+            'send_at FROM reminders WHERE slug = ? '
+            "AND template = 'reminder_session_start' ORDER BY session_id",
+            (program.slug,),
+        )
+    ]
+    assert session_rows == [
+        {
+            'occurrence_date': '2027-01-09',
+            'occurrence_start': '2027-01-09T09:00:00+08:00',
+            'occurrence_end': '2027-01-09T10:00:00+08:00',
+            'session_id': 'session-1',
+            'send_at': '2027-01-09T08:45:00+08:00',
+        },
+        {
+            'occurrence_date': '2027-01-09',
+            'occurrence_start': '2027-01-09T13:00:00+08:00',
+            'occurrence_end': '2027-01-09T14:30:00+08:00',
+            'session_id': 'session-2',
+            'send_at': '2027-01-09T12:45:00+08:00',
+        },
+        {
+            'occurrence_date': '2027-01-10',
+            'occurrence_start': '2027-01-10T08:00:00+08:00',
+            'occurrence_end': '2027-01-10T09:00:00+08:00',
+            'session_id': 'session-3',
+            'send_at': '2027-01-10T07:45:00+08:00',
+        },
+    ]

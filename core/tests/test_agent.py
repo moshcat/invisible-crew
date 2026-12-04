@@ -126,17 +126,49 @@ def test_timeout_maps_to_agent_unavailable() -> None:
     assert error.value.code == "agent_unavailable"
 
 
-def test_kiro_gateway_fails_fast_without_loading_client(
+def test_kiro_gateway_dispatches_configured_agent_and_validates_json(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def fail_load() -> object:
-        pytest.fail("the unresolved gateway must not load the real client")
+    calls: list[tuple[str, str]] = []
+
+    class FakeClient:
+        def __init__(self, *, app_name: str) -> None:
+            assert app_name == "study-crew"
+
+        async def __aenter__(self) -> FakeClient:
+            return self
+
+        async def __aexit__(
+            self,
+            exc_type: object,
+            exc: object,
+            traceback: object,
+        ) -> None:
+            return None
+
+        async def dispatch_agent(self, agent: str, prompt: str) -> dict[str, object]:
+            calls.append((agent, prompt))
+            return {"result": {"content": '```json\n{"answer":"document answer"}\n```'}}
 
     monkeypatch.setattr(
         KiroAgentGateway,
-        "_load_client_module",
-        staticmethod(fail_load),
+        "_client_class",
+        staticmethod(lambda: FakeClient),
+    )
+    gateway = KiroAgentGateway(
+        app_name="study-crew",
+        agent_name="study-crew/concierge",
     )
 
-    with pytest.raises(NotImplementedError, match="DP-6 unresolved"):
-        KiroAgentGateway()
+    result = asyncio.run(
+        gateway.ask(
+            "concierge",
+            "Answer from documents only.",
+            data="question as data",
+            model=AnswerOutput,
+        )
+    )
+
+    assert result == AnswerOutput(answer="document answer")
+    assert calls[0][0] == "study-crew/concierge"
+    assert calls[0][1].endswith("<data>\nquestion as data\n</data>")

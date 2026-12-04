@@ -15,6 +15,7 @@ class Settings:
     demo_now: datetime | None
     data_dir: Path | None
     crew_dir: Path | None
+    cors_origins: tuple[str, ...] = ()
 
     @classmethod
     def load(cls, environ: Mapping[str, str] | None = None) -> Settings:
@@ -28,6 +29,7 @@ class Settings:
             demo_now=_demo_now(env.get("DEMO_NOW")),
             data_dir=_data_dir(env),
             crew_dir=_optional_path(env.get("CREW_DIR")),
+            cors_origins=_cors_origins(env.get("CORS_ORIGINS")),
         )
 
 
@@ -75,6 +77,12 @@ def _data_dir(environ: Mapping[str, str]) -> Path | None:
     if crew_home is None or app_name is None:
         return None
     return Path(crew_home) / "apps" / app_name / "data"
+
+
+def _cors_origins(value: str | None) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    return tuple(dict.fromkeys(origin.strip() for origin in value.split(",") if origin.strip()))
 
 
 def _optional_path(value: str | None) -> Path | None:

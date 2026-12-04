@@ -469,7 +469,7 @@ function SeriesForm({ slug }: { slug: string }) {
     <div className="flex flex-col gap-4">
       <form noValidate onSubmit={submitPreview} className="flex flex-col gap-4" aria-label={t('series_panel.create_heading')}>
         <h4 className="text-base font-semibold">{t('series_panel.create_heading')}</h4>
-        {field('slug', 'series_panel.field_slug', 'slug', 'text', 'kelas-web-dasar')}
+        {field('slug', 'series_panel.field_slug', 'slug', 'text', 'sample-series')}
         {field('title', 'series_panel.field_title', 'title')}
         {field('timezone', 'series_panel.field_timezone', 'timezone', 'text', 'Asia/Makassar')}
         {field('location', 'series_panel.field_location', 'location')}

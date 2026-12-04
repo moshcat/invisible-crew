@@ -1,0 +1,1 @@
+{{ title }} is starting {{ delay_minutes }} minutes late. {{ first_session_title }} now starts at {{ first_session_start }}. {% if overrun_minutes == 0 %}We still finish at {{ ends_at }} {{ tz_label }}.{% else %}We now finish at {{ ends_at }} {{ tz_label }}, {{ overrun_minutes }} minutes late.{% endif %}

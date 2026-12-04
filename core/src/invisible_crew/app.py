@@ -1,12 +1,19 @@
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from invisible_crew.agent import AgentGateway
+from invisible_crew.agent import (
+    AgentGateway,
+    FakeAgentGateway,
+    KiroAgentGateway,
+)
+from invisible_crew.archive import router as archive_router
 from invisible_crew.auth import ProxySignatureGuard
 from invisible_crew.clock import Clock, OffsetClock, SystemClock
 from invisible_crew.concierge import router as concierge_router
@@ -58,6 +65,13 @@ def create_app(deps: Deps) -> FastAPI:
     application.state.crew = deps.crew
     application.add_middleware(ProxySignatureGuard)
     application.add_middleware(LocaleMiddleware, crew=deps.crew)
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(deps.settings.cors_origins),
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type", "Accept-Language", "X-Organizer-Token"],
+        expose_headers=["Content-Language"],
+    )
     register_error_handlers(application)
     application.include_router(crew_router, prefix="/api")
     application.include_router(series_router, prefix="/api")
@@ -67,6 +81,7 @@ def create_app(deps: Deps) -> FastAPI:
     application.include_router(concierge_router, prefix="/api")
     application.include_router(questions_router, prefix="/api")
     application.include_router(announcements_router, prefix="/api")
+    application.include_router(archive_router, prefix="/api")
 
     @application.get("/health")
     def health() -> dict[str, str]:
@@ -87,12 +102,20 @@ def build_default_deps() -> Deps:
         clock = SystemClock()
     else:
         clock = OffsetClock(settings.demo_now)
+    agent: AgentGateway
+    if os.environ.get("AGENT_GATEWAY") == "kiro":
+        agent = KiroAgentGateway(
+            app_name=crew.name,
+            agent_name=os.environ.get("AGENT_NAME", f"{crew.name}/concierge"),
+        )
+    else:
+        agent = FakeAgentGateway()
     return Deps(
         settings=settings,
         crew=crew,
         clock=clock,
         store=store,
-        agent=_PendingPort("agent"),
+        agent=agent,
         memory=_PendingPort("memory"),
         renderer=_PendingPort("renderer"),
         scheduler=InProcessScheduler(store, clock),

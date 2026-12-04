@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../docs/crew.schema.json
+# Replace starter-crew and Starter Crew when you create your app.
+name: starter-crew
+displayName: Starter Crew
+kind: series
+
+# Use an IANA timezone so reminders and calendar files handle daylight saving time.
+timezone: America/New_York
+
+# English is the primary locale. Indonesian demonstrates a second locale.
+default_locale: en
+locales: [en, id]
+
+# Roles enable only the features this starter demonstrates.
+roles: [herald, timekeeper, concierge, roster]
+
+# The timekeeper can shorten flexible agenda items in five-minute steps.
+timeline:
+  unit: 5
+  compress_min: 0.5
+
+# Herald renders these reminders deterministically from the locale templates.
+reminders:
+  - template: reminder_day_before
+    before_minutes: 1440
+  - template: reminder_hour_before
+    before_minutes: 60
+
+# The roster panel shows the host rotation loaded from seed.yaml.
+plugins:
+  - id: roster
+    config:
+      role: host
+
+# The concierge answers only from the documents listed here.
+concierge:
+  docs:
+    - docs/example.md
+  neutral: false

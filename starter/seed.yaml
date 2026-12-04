@@ -1,0 +1,57 @@
+kind: series
+slug: weekly-book-club
+
+# Paths are relative to the root of the copied app.
+source_files:
+  - docs/example.md
+
+series:
+  slug: weekly-book-club
+  title: Weekly Book Club
+  timezone: America/New_York
+  location: Community Library Room 2
+  recurrence:
+    freq: weekly
+    interval: 1
+    weekdays: [thu]
+    start_date: 2027-09-02
+    until: null
+    count: 4
+  start_time: "19:00"
+  agenda:
+    - title: Welcome and check-in
+      minutes: 10
+      min_minutes: 5
+    - title: Host introduction
+      minutes: 10
+      min_minutes: 5
+    - title: Guided book discussion
+      minutes: 70
+      min_minutes: 50
+    - title: Snack break
+      minutes: 10
+      min_minutes: 5
+    - title: Choose the next reading and close
+      minutes: 20
+      min_minutes: 10
+  reminders:
+    - template: reminder_day_before
+      before_minutes: 1440
+    - template: reminder_hour_before
+      before_minutes: 60
+
+exceptions:
+  - date: 2027-09-16
+    action: move
+    to: "2027-09-17T19:00:00-04:00"
+
+roster:
+  role: host
+  source_file: docs/example.md
+  members:
+    - id: alice-morgan
+      name: Alice Morgan
+      unavailable: []
+    - id: jordan-lee
+      name: Jordan Lee
+      unavailable: []

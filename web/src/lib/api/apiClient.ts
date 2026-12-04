@@ -57,7 +57,7 @@ export type ResponseType = 'json' | 'text' | 'blob'
 type BaseRequestOptions = {
   /** Absolute API base URL of the crew in the current route. */
   baseUrl: string
-  /** Contract path starting with `/`, e.g. `/events/pemira-2026/today`. */
+  /** Contract path starting with `/`, e.g. `/events/sample-program/today`. */
   path: string
   method?: 'GET' | 'POST'
   /** Active locale, always sent as `Accept-Language` (Requirement 2.10). */

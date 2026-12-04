@@ -4,14 +4,14 @@ import hashlib
 import json
 import sqlite3
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
 
 from invisible_crew.agent import AgentGateway, AgentOutputError
-from invisible_crew.crew import Crew
+from invisible_crew.crew import Crew, ReminderConfig
 from invisible_crew.errors import ApiError
 from invisible_crew.herald import HeraldService, format_date, format_time, timezone_label
 from invisible_crew.models.program import (
@@ -183,13 +183,7 @@ class ProgramService:
                 "UPDATE events SET status = 'confirmed', json = ? WHERE slug = ?",
                 (confirmed.model_dump_json(), slug),
             )
-            for phase in confirmed.phases:
-                for session in phase.sessions:
-                    reminder_count += self._insert_session_reminders(
-                        connection,
-                        confirmed,
-                        session,
-                    )
+            reminder_count = self._insert_program_reminders(connection, confirmed)
         return confirmed, reminder_count
 
     def _normalize_draft(
@@ -301,19 +295,120 @@ class ProgramService:
             raise ApiError(404, "not_found", {"resource": "program"})
         return Program.model_validate_json(row["json"])
 
-    def _insert_session_reminders(
+    def _insert_program_reminders(
+        self,
+        connection: sqlite3.Connection,
+        program: Program,
+    ) -> int:
+        timezone = ZoneInfo(program.timezone)
+        sessions = sorted(
+            (session for phase in program.phases for session in phase.sessions),
+            key=lambda session: session.start,
+        )
+        sessions_by_day: dict[date, list[Session]] = {}
+        for session in sessions:
+            local_date = session.start.astimezone(timezone).date()
+            sessions_by_day.setdefault(local_date, []).append(session)
+
+        inserted = 0
+        for reminder in self.crew.reminders:
+            if reminder.template == "reminder_day_before":
+                for program_date, day_sessions in sessions_by_day.items():
+                    inserted += self._insert_day_reminder(
+                        connection,
+                        program,
+                        program_date,
+                        day_sessions,
+                        reminder,
+                    )
+            elif reminder.template == "reminder_session_start":
+                for session in sessions:
+                    inserted += self._insert_session_reminder(
+                        connection,
+                        program,
+                        session,
+                        reminder,
+                    )
+        return inserted
+
+    def _insert_day_reminder(
+        self,
+        connection: sqlite3.Connection,
+        program: Program,
+        program_date: date,
+        sessions: list[Session],
+        reminder: ReminderConfig,
+    ) -> int:
+        first = sessions[0]
+        last = sessions[-1]
+        texts = self.herald.render_all(
+            reminder.template,
+            self._reminder_contexts(
+                program,
+                title=program.title,
+                location=first.location,
+                start=first.start,
+                end=last.end,
+            ),
+        )
+        return self._insert_program_reminder_row(
+            connection,
+            program=program,
+            occurrence_date=program_date,
+            occurrence_start=first.start,
+            occurrence_end=last.end,
+            session_id=None,
+            identity=program_date.isoformat(),
+            reminder=reminder,
+            texts=texts,
+        )
+
+    def _insert_session_reminder(
         self,
         connection: sqlite3.Connection,
         program: Program,
         session: Session,
+        reminder: ReminderConfig,
     ) -> int:
         timezone = ZoneInfo(program.timezone)
-        local_start = session.start.astimezone(timezone)
-        local_end = session.end.astimezone(timezone)
-        contexts = {
+        texts = self.herald.render_all(
+            reminder.template,
+            self._reminder_contexts(
+                program,
+                title=session.title,
+                location=session.location,
+                start=session.start,
+                end=session.end,
+            ),
+        )
+        return self._insert_program_reminder_row(
+            connection,
+            program=program,
+            occurrence_date=session.start.astimezone(timezone).date(),
+            occurrence_start=session.start,
+            occurrence_end=session.end,
+            session_id=session.id,
+            identity=session.id,
+            reminder=reminder,
+            texts=texts,
+        )
+
+    def _reminder_contexts(
+        self,
+        program: Program,
+        *,
+        title: str,
+        location: str,
+        start: datetime,
+        end: datetime,
+    ) -> dict[str, dict[str, object]]:
+        timezone = ZoneInfo(program.timezone)
+        local_start = start.astimezone(timezone)
+        local_end = end.astimezone(timezone)
+        return {
             locale: {
-                "title": session.title,
-                "location": session.location,
+                "title": title,
+                "location": location,
                 "date_text": format_date(local_start.date(), locale),
                 "start_time": format_time(local_start),
                 "end_time": format_time(local_end),
@@ -321,28 +416,40 @@ class ProgramService:
             }
             for locale in self.crew.locales
         }
-        for reminder in self.crew.reminders:
-            texts = self.herald.render_all(reminder.template, contexts)
-            reminder_id = _reminder_id(program.slug, session.id, reminder.template)
-            connection.execute(
-                "INSERT OR IGNORE INTO reminders"
-                "(id, slug, occurrence_date, occurrence_end, session_id, template, "
-                "send_at, state, fired_at, texts) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', NULL, ?)",
+
+    @staticmethod
+    def _insert_program_reminder_row(
+        connection: sqlite3.Connection,
+        *,
+        program: Program,
+        occurrence_date: date,
+        occurrence_start: datetime,
+        occurrence_end: datetime,
+        session_id: str | None,
+        identity: str,
+        reminder: ReminderConfig,
+        texts: dict[str, str],
+    ) -> int:
+        result = connection.execute(
+            "INSERT OR IGNORE INTO reminders"
+            "(id, slug, occurrence_date, occurrence_start, occurrence_end, session_id, "
+            "template, send_at, state, fired_at, texts) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', NULL, ?)",
+            (
+                _reminder_id(program.slug, identity, reminder.template),
+                program.slug,
+                occurrence_date.isoformat(),
+                occurrence_start.isoformat(),
+                occurrence_end.isoformat(),
+                session_id,
+                reminder.template,
                 (
-                    reminder_id,
-                    program.slug,
-                    local_start.date().isoformat(),
-                    session.end.isoformat(),
-                    session.id,
-                    reminder.template,
-                    (
-                        session.start - timedelta(minutes=reminder.before_minutes)
-                    ).isoformat(),
-                    json.dumps(texts, ensure_ascii=False, sort_keys=True),
-                ),
-            )
-        return len(self.crew.reminders)
+                    occurrence_start - timedelta(minutes=reminder.before_minutes)
+                ).isoformat(),
+                json.dumps(texts, ensure_ascii=False, sort_keys=True),
+            ),
+        )
+        return result.rowcount
 
 
 def _add_warning(

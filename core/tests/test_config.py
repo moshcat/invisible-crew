@@ -14,6 +14,7 @@ def test_settings_loads_environment_values(tmp_path: Path) -> None:
             "DEMO_NOW": "2027-01-01T09:00:00+07:00",
             "DATA_DIR": str(tmp_path / "data"),
             "CREW_DIR": str(tmp_path / "crew"),
+            "CORS_ORIGINS": "http://localhost:5173, https://dashboard.example, http://localhost:5173",
         }
     )
 
@@ -21,6 +22,10 @@ def test_settings_loads_environment_values(tmp_path: Path) -> None:
     assert settings.demo_now == datetime.fromisoformat("2027-01-01T09:00:00+07:00")
     assert settings.data_dir == tmp_path / "data"
     assert settings.crew_dir == tmp_path / "crew"
+    assert settings.cors_origins == (
+        "http://localhost:5173",
+        "https://dashboard.example",
+    )
 
 
 def test_settings_loads_crew_app_config(tmp_path: Path) -> None:

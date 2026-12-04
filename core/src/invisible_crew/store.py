@@ -35,6 +35,7 @@ _SCHEMA = (
         id TEXT PRIMARY KEY,
         slug TEXT NOT NULL,
         occurrence_date TEXT NOT NULL,
+        occurrence_start TEXT,
         occurrence_end TEXT,
         session_id TEXT,
         template TEXT NOT NULL,
@@ -224,7 +225,7 @@ class SqliteStore:
                 "ON reminders(slug, session_id, template) "
                 "WHERE session_id IS NOT NULL"
             )
-            connection.execute("PRAGMA user_version = 3")
+            connection.execute("PRAGMA user_version = 4")
 
     def _ensure_open(self) -> None:
         if self._closed:
@@ -242,6 +243,8 @@ def _migrate_reminders(connection: sqlite3.Connection) -> None:
     table_sql = "" if table_row is None else str(table_row["sql"])
     old_unique = "UNIQUE (slug, occurrence_date, template)" in table_sql
     if not old_unique:
+        if "occurrence_start" not in columns:
+            connection.execute("ALTER TABLE reminders ADD COLUMN occurrence_start TEXT")
         if "occurrence_end" not in columns:
             connection.execute("ALTER TABLE reminders ADD COLUMN occurrence_end TEXT")
         if "texts" not in columns:
@@ -268,14 +271,15 @@ def _migrate_reminders(connection: sqlite3.Connection) -> None:
         )
         """
     )
+    occurrence_start = "occurrence_start" if "occurrence_start" in columns else "NULL"
     occurrence_end = "occurrence_end" if "occurrence_end" in columns else "NULL"
     texts = "texts" if "texts" in columns else "NULL"
     connection.execute(
         "INSERT INTO reminders"
-        "(id, slug, occurrence_date, occurrence_end, session_id, template, send_at, "
-        "state, fired_at, texts) "
-        f"SELECT id, slug, occurrence_date, {occurrence_end}, NULL, template, send_at, "
-        f"state, fired_at, {texts} FROM reminders_old"
+        "(id, slug, occurrence_date, occurrence_start, occurrence_end, session_id, "
+        "template, send_at, state, fired_at, texts) "
+        f"SELECT id, slug, occurrence_date, {occurrence_start}, {occurrence_end}, NULL, "
+        f"template, send_at, state, fired_at, {texts} FROM reminders_old"
     )
     connection.execute("DROP TABLE reminders_old")
 

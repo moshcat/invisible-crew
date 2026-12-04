@@ -6,7 +6,7 @@ import secrets
 import sqlite3
 from contextlib import suppress
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Protocol, cast
 
 from fastapi import APIRouter, Query, Request, Response
@@ -155,8 +155,8 @@ def _fire_due_reminders(store: Store, now: datetime) -> list[FiredReminder]:
     fired: list[FiredReminder] = []
     with store.transaction() as connection:
         rows = connection.execute(
-            "SELECT id, slug, occurrence_date, occurrence_end, template, send_at, texts "
-            "FROM reminders WHERE state = 'pending'"
+            "SELECT id, slug, occurrence_date, occurrence_start, occurrence_end, "
+            "template, send_at, texts FROM reminders WHERE state = 'pending'"
         ).fetchall()
         due = [
             row
@@ -166,8 +166,19 @@ def _fire_due_reminders(store: Store, now: datetime) -> list[FiredReminder]:
         due.sort(key=lambda row: (_stored_datetime(row['send_at']), str(row['id'])))
 
         for row in due:
+            send_at = _stored_datetime(row['send_at'])
+            occurrence_start = row['occurrence_start']
             occurrence_end = row['occurrence_end']
-            if occurrence_end is not None and _stored_datetime(occurrence_end) <= now:
+            already_started = (
+                occurrence_start is not None
+                and _stored_datetime(occurrence_start) <= now
+            )
+            already_ended = (
+                occurrence_end is not None
+                and _stored_datetime(occurrence_end) <= now
+            )
+            too_overdue = now - send_at > timedelta(minutes=30)
+            if already_started or already_ended or too_overdue:
                 connection.execute(
                     "UPDATE reminders SET state = 'cancelled' "
                     "WHERE id = ? AND state = 'pending'",

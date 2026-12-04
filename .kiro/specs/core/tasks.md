@@ -239,7 +239,7 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - Write API tests.
     - _Requirements: 14.1, 14.2, 14.5, 14.6, 14.8, 14.9_
 
-- [ ] 11. Checkpoint - Ensure all tests pass
+- [x] 11. Checkpoint - Ensure all tests pass
   - Run `uv run pytest` in `core/`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 12. Seed command and cross-cutting wiring
@@ -263,7 +263,7 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - Run `uv run pytest` and make sure the whole suite passes.
     - _Requirements: 20.3, 20.4, 20.5, 20.6_
 
-- [ ] 13. Final checkpoint - Ensure all tests pass
+- [x] 13. Final checkpoint - Ensure all tests pass
   - Run `uv run pytest` in `core/`. Ensure all tests pass and both crews run from seed data, ask the user if questions arise.
 
 ## Notes

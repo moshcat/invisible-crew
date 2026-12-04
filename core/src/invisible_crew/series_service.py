@@ -447,13 +447,14 @@ class SeriesService:
             texts = self.herald.render_all(reminder.template, contexts)
             connection.execute(
                 "INSERT INTO reminders"
-                "(id, slug, occurrence_date, occurrence_end, template, send_at, "
-                "state, fired_at, texts) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'pending', NULL, ?)",
+                "(id, slug, occurrence_date, occurrence_start, occurrence_end, template, "
+                "send_at, state, fired_at, texts) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', NULL, ?)",
                 (
                     _new_id("rm"),
                     series.slug,
                     occurrence.date.isoformat(),
+                    occurrence.start.isoformat(),
                     occurrence.end.isoformat(),
                     reminder.template,
                     (
