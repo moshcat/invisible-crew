@@ -191,7 +191,7 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - _Requirements: 11.3, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10, 11.11, 11.12, 1.4_
 
 - [ ] 9. Program upload
-  - [ ] 9.1 Program models and builder service
+  - [x] 9.1 Program models and builder service
     - Add Pydantic models (`Session`, `Phase`, `ProgramDraft`, `Program`, warnings) with `extra="forbid"`.
     - Implement `ProgramService.create`: accept 1 to 5 files of the allowed types, at most 10 MB each and 25 MB total, send them to the no-tools agent through the gateway, validate the JSON, check phase and session ordering with no overlaps, add the warnings `min_minutes_defaulted`, `timezone_defaulted` and `source_conflict`, and store the draft with `status` `draft` and `revision` 1. Schedule and send nothing.
     - Implement the correction call: 1 to 2000 characters sent as data, `revision` plus 1, draft unchanged on failure.
@@ -206,7 +206,7 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - _Requirements: 13.3, 13.4, 13.5, 13.6, 13.7, 13.8, 13.16, 13.17, 13.18, 13.19, 5.3_
 
 - [ ] 10. Roster
-  - [ ] 10.1 Pure roster module
+  - [x] 10.1 Pure roster module
     - Add `roster.py` with `assign` (lowest count among available members, ties broken by the next member in rotation after the last assigned, `None` when nobody is available), `swap` (raises on unavailable member or invalid swap, marks both rows `swapped`) and `is_balanced`.
     - Write example tests, including rejecting the swap of 2027-01-23 and 2027-02-07 for the `samples/study/roster-mentor.md` fixture with `member_unavailable` for `m-putu` on `2027-01-23`.
     - _Requirements: 14.2, 14.3, 14.4, 14.6, 14.7, 14.8, 14.16_
@@ -226,18 +226,24 @@ All code is Python 3.13 with full type hints, managed with uv. Run `uv run pytes
     - Hypothesis test in `tests/test_roster_swap_props.py`.
     - **Validates: Requirements 14.15**
 
-  - [ ] 10.5 Roster service and API
-    - Implement `POST /series/{slug}/roster`, `POST /series/{slug}/roster/swap` and `GET /series/{slug}/roster`. Organizer token on both `POST` routes.
+  - [x] 10.5a Roster read service and API
+    - Implement `GET /series/{slug}/roster` as a public route for series crews with the `roster` role.
+    - Return whole-series `counts`, windowed assignments and sorted `unavailable`. With no roster, return empty lists and `balanced` true.
+    - Write essential API tests.
+    - _Requirements: 14.10, 14.11, 14.12_
+
+  - [ ] 10.5b Roster write and swap API (deferred)
+    - Implement `POST /series/{slug}/roster` and `POST /series/{slug}/roster/swap`. Organizer token on both routes.
     - Setting the roster stores 1 to 100 members (slug ids, names 1 to 80 characters, at most 366 unique `unavailable` dates), keeps past assignments and recomputes from the first future Occurrence, clearing future swaps. Skipped Occurrences get no assignment.
-    - Return `422 swap_invalid` for equal, unassigned or past dates, naming the earlier date for `member_unavailable`, and `409 roster_empty`. `GET` returns whole-series `counts`, windowed assignments and sorted `unavailable`. With no roster, return empty lists and `balanced` true.
+    - Return `422 swap_invalid` for equal, unassigned or past dates, naming the earlier date for `member_unavailable`, and `409 roster_empty`.
     - Write API tests.
-    - _Requirements: 14.1, 14.2, 14.5, 14.6, 14.8, 14.9, 14.10, 14.11, 14.12_
+    - _Requirements: 14.1, 14.2, 14.5, 14.6, 14.8, 14.9_
 
 - [ ] 11. Checkpoint - Ensure all tests pass
   - Run `uv run pytest` in `core/`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 12. Seed command and cross-cutting wiring
-  - [ ] 12.1 Seed command
+  - [x] 12.1 Seed command
     - Add `seed.py` and `__main__.py` for `python -m invisible_crew seed <crew>`. The study crew loads the `kelas-web-dasar` series with its exception and roster from `samples/study/`. The campus election crew loads `pemira-2026`, confirmed, built through `ProgramService` with `FakeAgentGateway`. Make no network or real agent call.
     - Make it idempotent with existence checks or `ON CONFLICT DO NOTHING` on slug, date and template keys: no duplicate series, programs, members, exceptions, reminders or announcements.
     - An unknown crew exits non-zero and lists the folders under `apps/`. Success exits 0 and prints the loaded slugs.

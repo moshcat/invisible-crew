@@ -23,6 +23,9 @@ _TEMPLATE_VARIABLES: dict[str, frozenset[str]] = {
     'reminder_hour_before': frozenset(
         {'title', 'location', 'date_text', 'start_time', 'end_time', 'tz_label'}
     ),
+    'reminder_session_start': frozenset(
+        {'title', 'location', 'date_text', 'start_time', 'end_time', 'tz_label'}
+    ),
     'occurrence_moved': frozenset(
         {
             'title',

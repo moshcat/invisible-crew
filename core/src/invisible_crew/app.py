@@ -16,6 +16,7 @@ from invisible_crew.delay_service import router as delay_router
 from invisible_crew.errors import register_error_handlers
 from invisible_crew.locale import LocaleMiddleware
 from invisible_crew.questions import router as questions_router
+from invisible_crew.roster_service import router as roster_router
 from invisible_crew.scheduler import (
     InProcessScheduler,
     Scheduler,
@@ -60,6 +61,7 @@ def create_app(deps: Deps) -> FastAPI:
     register_error_handlers(application)
     application.include_router(crew_router, prefix="/api")
     application.include_router(series_router, prefix="/api")
+    application.include_router(roster_router, prefix="/api")
     application.include_router(timeline_router, prefix="/api")
     application.include_router(delay_router, prefix="/api")
     application.include_router(concierge_router, prefix="/api")
