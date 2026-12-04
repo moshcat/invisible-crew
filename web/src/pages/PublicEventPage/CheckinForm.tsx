@@ -2,17 +2,17 @@ import { useMutation } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import ErrorState from '../../components/ErrorState.tsx'
 import { t, useLocale } from '../../i18n/index.ts'
-import { isApiError } from '../../lib/apiClient.ts'
+import { isApiError } from '../../lib/api/apiClient.ts'
 import {
   CHECKIN_NAME_MAX,
   checkinNameLength,
   isCheckinNameValid,
   loadAttendeeId,
   saveAttendeeId,
-} from '../../lib/checkin.ts'
-import { postCheckin } from '../../lib/contractApi.ts'
-import type { CheckinResponse } from '../../lib/contractTypes.ts'
-import { useApiContext } from '../../lib/crewContext.ts'
+} from '../../lib/model/checkin.ts'
+import { postCheckin } from '../../lib/api/contractApi.ts'
+import type { CheckinResponse } from '../../lib/api/contractTypes.ts'
+import { useApiContext } from '../../lib/crew/crewContext.ts'
 
 /** Time of day written in the ISO string, i.e. the event's own offset. */
 function timeOfDay(iso: string): string {

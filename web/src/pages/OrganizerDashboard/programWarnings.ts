@@ -7,7 +7,7 @@
 // can highlight it. A path that does not resolve highlights nothing.
 
 import type { MessageKey } from '../../i18n/index.ts'
-import type { DraftWarning } from '../../lib/contractTypes.ts'
+import type { DraftWarning } from '../../lib/api/contractTypes.ts'
 
 const WARNING_KEYS: Readonly<Record<string, MessageKey>> = {
   min_minutes_defaulted: 'warnings.min_minutes_defaulted',

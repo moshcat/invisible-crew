@@ -2,7 +2,7 @@
 // `apps/<crew>/templates/<locale>/`. Each template renders once per locale,
 // as Herald does. Texts follow the examples in docs/api.md.
 
-import type { Locale } from '../lib/contractTypes.ts'
+import type { Locale } from '../lib/api/contractTypes.ts'
 import type { LocalizedText } from './state.ts'
 import { localTime, weekdayOf } from './time.ts'
 

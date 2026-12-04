@@ -21,7 +21,7 @@ import type {
   ReminderSpec,
   RosterResponse,
   Series,
-} from '../lib/contractTypes.ts'
+} from '../lib/api/contractTypes.ts'
 import { createProgramCrewSeed } from './data/programCrew.ts'
 import { createSeriesCrewSeed } from './data/seriesCrew.ts'
 import { formatIso } from './time.ts'

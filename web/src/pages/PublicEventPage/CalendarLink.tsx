@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { t, useLocale } from '../../i18n/index.ts'
-import { calendarUrl } from '../../lib/contractApi.ts'
-import { useApiContext } from '../../lib/crewContext.ts'
+import { calendarUrl } from '../../lib/api/contractApi.ts'
+import { useApiContext } from '../../lib/crew/crewContext.ts'
 
 type CalendarLinkProps = {
   slug: string

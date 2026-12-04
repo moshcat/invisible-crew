@@ -10,12 +10,12 @@ import {
   translateError,
   useLocale,
 } from '../../i18n/index.ts'
-import { isApiError } from '../../lib/apiClient.ts'
-import { postProgramConfirm, postProgramCorrection, uploadProgram } from '../../lib/contractApi.ts'
-import type { Program, ProgramConfirmResponse } from '../../lib/contractTypes.ts'
-import { useApiContext } from '../../lib/crewContext.ts'
-import { organizerMeta } from '../../lib/organizerAuth.ts'
-import { fileNameAtPartIndex, PROGRAM_FILE_ACCEPT, validateProgramFiles } from '../../lib/programUpload.ts'
+import { isApiError } from '../../lib/api/apiClient.ts'
+import { postProgramConfirm, postProgramCorrection, uploadProgram } from '../../lib/api/contractApi.ts'
+import type { Program, ProgramConfirmResponse } from '../../lib/api/contractTypes.ts'
+import { useApiContext } from '../../lib/crew/crewContext.ts'
+import { organizerMeta } from '../../lib/auth/organizerAuth.ts'
+import { fileNameAtPartIndex, PROGRAM_FILE_ACCEPT, validateProgramFiles } from '../../lib/validation/programUpload.ts'
 import { phaseWarningIndexes, sessionWarningIndexes, warningMessageKey } from './programWarnings.ts'
 
 type ProgramPanelProps = {

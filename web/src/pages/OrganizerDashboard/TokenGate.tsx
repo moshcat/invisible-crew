@@ -3,8 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import LoadingState from '../../components/LoadingState.tsx'
 import { t, useLocale, type MessageKey } from '../../i18n/index.ts'
-import { isOrganizerMeta, subscribeOrganizerAuthError } from '../../lib/organizerAuth.ts'
-import { clearToken, getToken, saveToken, stripTokenParam, TOKEN_PARAM } from '../../lib/tokenStore.ts'
+import { isOrganizerMeta, subscribeOrganizerAuthError } from '../../lib/auth/organizerAuth.ts'
+import { clearToken, getToken, saveToken, stripTokenParam, TOKEN_PARAM } from '../../lib/auth/tokenStore.ts'
 
 type TokenGateProps = {
   /** Crew name from the route. Scopes the saved token. */

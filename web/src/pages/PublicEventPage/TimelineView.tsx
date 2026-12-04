@@ -1,9 +1,9 @@
 import ErrorState from '../../components/ErrorState.tsx'
 import LoadingState from '../../components/LoadingState.tsx'
 import { formatDate, formatTime, t, useLocale, type MessageKey } from '../../i18n/index.ts'
-import { isApiError } from '../../lib/apiClient.ts'
-import type { AppliedDelay, SessionState, TodayResponse, TodaySession } from '../../lib/contractTypes.ts'
-import { useToday } from '../../lib/useToday.ts'
+import { isApiError } from '../../lib/api/apiClient.ts'
+import type { AppliedDelay, SessionState, TodayResponse, TodaySession } from '../../lib/api/contractTypes.ts'
+import { useToday } from '../../lib/hooks/useToday.ts'
 
 const STATE_LABEL: Record<SessionState, MessageKey> = {
   done: 'timeline.state.done',

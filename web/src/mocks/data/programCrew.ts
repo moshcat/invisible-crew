@@ -13,7 +13,7 @@
 // The crew name below is payload data, as returned by `GET /crew`. No handler
 // branches on it.
 
-import type { CrewConfig, DraftWarning, Program, ProgramPhase, ProgramSession } from '../../lib/contractTypes.ts'
+import type { CrewConfig, DraftWarning, Program, ProgramPhase, ProgramSession } from '../../lib/api/contractTypes.ts'
 import type { MockCrewSeed, MockEvent, MockProgramAgent } from '../state.ts'
 import { localDate } from '../time.ts'
 

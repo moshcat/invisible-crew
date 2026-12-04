@@ -1,10 +1,10 @@
 import ErrorState from '../../components/ErrorState.tsx'
 import LoadingState from '../../components/LoadingState.tsx'
 import { formatDate, formatTime, t, useLocale } from '../../i18n/index.ts'
-import { isApiError } from '../../lib/apiClient.ts'
-import type { Occurrence, RosterResponse, Series } from '../../lib/contractTypes.ts'
-import { useCrew } from '../../lib/crewContext.ts'
-import { buildSeriesRows, isRosterEnabled, todayIn, useRoster, useSeries } from '../../lib/useSeries.ts'
+import { isApiError } from '../../lib/api/apiClient.ts'
+import type { Occurrence, RosterResponse, Series } from '../../lib/api/contractTypes.ts'
+import { useCrew } from '../../lib/crew/crewContext.ts'
+import { buildSeriesRows, isRosterEnabled, todayIn, useRoster, useSeries } from '../../lib/hooks/useSeries.ts'
 import MentorOnDuty from './MentorOnDuty.tsx'
 
 type SeriesOccurrencesProps = {

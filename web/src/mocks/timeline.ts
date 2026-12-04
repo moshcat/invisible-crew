@@ -2,7 +2,7 @@
 // the two delay plans of `POST /events/{slug}/delay` (docs/api.md, "Live
 // timeline and delays").
 
-import type { DelayPlan, SessionState, TodayStatus } from '../lib/contractTypes.ts'
+import type { DelayPlan, SessionState, TodayStatus } from '../lib/api/contractTypes.ts'
 import { addMinutes, formatIso, MINUTE_MS } from './time.ts'
 
 /** A scheduled session as the mocks store it. `min_minutes` is the compress floor. */

@@ -6,10 +6,10 @@ import {
   notificationStatus,
   requestNotificationPermission,
   type NotificationStatus,
-} from '../../lib/announcements.ts'
-import { isApiError } from '../../lib/apiClient.ts'
-import type { Announcement } from '../../lib/contractTypes.ts'
-import { useAnnouncements } from '../../lib/useAnnouncements.ts'
+} from '../../lib/model/announcements.ts'
+import { isApiError } from '../../lib/api/apiClient.ts'
+import type { Announcement } from '../../lib/api/contractTypes.ts'
+import { useAnnouncements } from '../../lib/hooks/useAnnouncements.ts'
 
 // Same output as `formatDateTime`, but the timezone may still be unknown.
 const SENT_AT_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }

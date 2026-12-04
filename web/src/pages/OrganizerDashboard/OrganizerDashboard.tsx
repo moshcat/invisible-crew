@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import { useParams } from 'react-router-dom'
 import { t, useLocale } from '../../i18n/index.ts'
-import { useCrew } from '../../lib/crewContext.ts'
+import { useCrew } from '../../lib/crew/crewContext.ts'
 import { renderPlugins } from '../../plugins/registry.tsx'
 import CheckinPanel from './CheckinPanel.tsx'
 import DelayPanel from './DelayPanel.tsx'

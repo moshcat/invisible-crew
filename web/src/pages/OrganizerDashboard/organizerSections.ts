@@ -5,7 +5,7 @@
 // `SECTION_COMPONENTS` map. Plugin slots (`roster`, `molor`, `phases`, ...)
 // are rendered after these sections by `renderPlugins` (task 13.3).
 
-import type { CrewConfig } from '../../lib/contractTypes.ts'
+import type { CrewConfig } from '../../lib/api/contractTypes.ts'
 
 export type OrganizerSectionId = 'delay' | 'questions' | 'series' | 'program' | 'checkin' | 'recap' | 'promos'
 

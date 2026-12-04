@@ -2,7 +2,7 @@
 // `import()` only when `VITE_USE_MOCK=1`, so it stays out of production bundles.
 
 import { setupWorker, type SetupWorker } from 'msw/browser'
-import { parseCrewMap, type CrewMap } from '../lib/crewRegistry.ts'
+import { parseCrewMap, type CrewMap } from '../lib/crew/crewRegistry.ts'
 import { createMockHandlers } from './handlers/index.ts'
 
 /** The crew map from `VITE_CREWS`, or `undefined` when it cannot be parsed. */

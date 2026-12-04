@@ -4,9 +4,9 @@ import ErrorState from '../components/ErrorState.tsx'
 import LoadingState from '../components/LoadingState.tsx'
 import PageLayout from '../components/PageLayout.tsx'
 import { useLocale } from '../i18n/index.ts'
-import { CurrentCrewContext, useCrewRegistry, type CurrentCrew } from '../lib/crewContext.ts'
-import { resolveCrewBaseUrl } from '../lib/crewRegistry.ts'
-import { useCrewConfig } from '../lib/useCrewConfig.ts'
+import { CurrentCrewContext, useCrewRegistry, type CurrentCrew } from '../lib/crew/crewContext.ts'
+import { resolveCrewBaseUrl } from '../lib/crew/crewRegistry.ts'
+import { useCrewConfig } from '../lib/crew/useCrewConfig.ts'
 import CrewNotFoundPage from './CrewNotFoundPage.tsx'
 
 /**

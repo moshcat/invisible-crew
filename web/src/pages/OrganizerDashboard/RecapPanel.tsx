@@ -3,12 +3,12 @@ import { useId, useState, type FormEvent } from 'react'
 import ErrorState from '../../components/ErrorState.tsx'
 import LoadingState from '../../components/LoadingState.tsx'
 import { formatDate, formatNumber, t, type MessageKey } from '../../i18n/index.ts'
-import { isApiError } from '../../lib/apiClient.ts'
-import { getRecap, postLesson } from '../../lib/contractApi.ts'
-import type { Lesson, RecapResponse } from '../../lib/contractTypes.ts'
-import { useApiContext } from '../../lib/crewContext.ts'
-import { KNOWN_FIELD_ERROR_CODES, mapFieldErrors, validationFields } from '../../lib/mapFieldErrors.ts'
-import { organizerMeta } from '../../lib/organizerAuth.ts'
+import { isApiError } from '../../lib/api/apiClient.ts'
+import { getRecap, postLesson } from '../../lib/api/contractApi.ts'
+import type { Lesson, RecapResponse } from '../../lib/api/contractTypes.ts'
+import { useApiContext } from '../../lib/crew/crewContext.ts'
+import { KNOWN_FIELD_ERROR_CODES, mapFieldErrors, validationFields } from '../../lib/validation/mapFieldErrors.ts'
+import { organizerMeta } from '../../lib/auth/organizerAuth.ts'
 
 export const LESSON_MIN_CHARS = 1
 export const LESSON_MAX_CHARS = 1000

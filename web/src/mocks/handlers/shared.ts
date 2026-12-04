@@ -1,7 +1,7 @@
 // Helpers shared by the mock handlers: responses in the contract's shape,
 // locale negotiation, organizer token checks and body validation.
 
-import type { CrewConfig, CrewKind, FieldError, Locale } from '../../lib/contractTypes.ts'
+import type { CrewConfig, CrewKind, FieldError, Locale } from '../../lib/api/contractTypes.ts'
 import { getMockCrew, type MockCrewState } from '../state.ts'
 
 /**

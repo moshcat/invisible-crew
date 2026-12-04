@@ -7,7 +7,7 @@
 // Questions are created by `POST /events/{slug}/ask` when it forwards.
 
 import { http, type AnyHandler } from 'msw'
-import type { FieldError, OrganizerQuestion, PublicQuestion } from '../../lib/contractTypes.ts'
+import type { FieldError, OrganizerQuestion, PublicQuestion } from '../../lib/api/contractTypes.ts'
 import { eventNowMs, type MockCrewState, type MockQuestion } from '../state.ts'
 import { formatIso } from '../time.ts'
 import { normalizeQuestion } from './events.ts'

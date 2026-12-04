@@ -3,10 +3,10 @@ import { useId } from 'react'
 import ErrorState from '../../components/ErrorState.tsx'
 import LoadingState from '../../components/LoadingState.tsx'
 import { formatDate, t, useLocale } from '../../i18n/index.ts'
-import { isApiError } from '../../lib/apiClient.ts'
-import { getCheckinCode } from '../../lib/contractApi.ts'
-import { useApiContext } from '../../lib/crewContext.ts'
-import { organizerMeta } from '../../lib/organizerAuth.ts'
+import { isApiError } from '../../lib/api/apiClient.ts'
+import { getCheckinCode } from '../../lib/api/contractApi.ts'
+import { useApiContext } from '../../lib/crew/crewContext.ts'
+import { organizerMeta } from '../../lib/auth/organizerAuth.ts'
 
 /** React Query key of today's check-in code. Built from the crew and slug only, never the token. */
 export function checkinCodeQueryKey(crew: string, slug: string) {

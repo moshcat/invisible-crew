@@ -24,7 +24,7 @@ import type {
   Locale,
   TodayResponse,
   TodaySession,
-} from '../../lib/contractTypes.ts'
+} from '../../lib/api/contractTypes.ts'
 import { eventNowMs, type LocalizedText, type MockAnnouncement, type MockCrewState, type MockEvent } from '../state.ts'
 import { formatIso, localDate, localTime, MINUTE_MS, parseIsoDateTime } from '../time.ts'
 import { planCompress, planShift, remainingSessions, sessionState, todayStatus, type MockSession } from '../timeline.ts'

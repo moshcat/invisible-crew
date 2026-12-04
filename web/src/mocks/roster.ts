@@ -6,7 +6,7 @@
 //    next member in rotation order after the last assigned member.
 // 3. With nobody available, `member_id` is `null`.
 
-import type { RosterAssignment, RosterMember } from '../lib/contractTypes.ts'
+import type { RosterAssignment, RosterMember } from '../lib/api/contractTypes.ts'
 
 /**
  * Assignments for `dates` (occurrence dates in order). Assignments before

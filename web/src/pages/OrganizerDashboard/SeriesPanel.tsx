@@ -3,8 +3,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import ConfirmStep from '../../components/ConfirmStep.tsx'
 import ErrorState from '../../components/ErrorState.tsx'
 import { formatDate, formatNumber, t, translateError, useLocale, type MessageKey } from '../../i18n/index.ts'
-import { isApiError } from '../../lib/apiClient.ts'
-import { postSeries, postSeriesException } from '../../lib/contractApi.ts'
+import { isApiError } from '../../lib/api/apiClient.ts'
+import { postSeries, postSeriesException } from '../../lib/api/contractApi.ts'
 import type {
   AgendaItem,
   CreateSeriesConfirmedResponse,
@@ -17,17 +17,17 @@ import type {
   SeriesExceptionRequest,
   SeriesExceptionResponse,
   Weekday,
-} from '../../lib/contractTypes.ts'
-import { useApiContext } from '../../lib/crewContext.ts'
-import { KNOWN_FIELD_ERROR_CODES, mapFieldErrors, validationFields } from '../../lib/mapFieldErrors.ts'
-import { organizerMeta } from '../../lib/organizerAuth.ts'
+} from '../../lib/api/contractTypes.ts'
+import { useApiContext } from '../../lib/crew/crewContext.ts'
+import { KNOWN_FIELD_ERROR_CODES, mapFieldErrors, validationFields } from '../../lib/validation/mapFieldErrors.ts'
+import { organizerMeta } from '../../lib/auth/organizerAuth.ts'
 import {
   hasFieldErrors,
   validateExceptionForm,
   validateSeriesForm,
   type ExceptionFormValues,
   type SeriesFormValues,
-} from '../../lib/seriesValidation.ts'
+} from '../../lib/validation/seriesValidation.ts'
 
 type SeriesPanelProps = {
   /** Series slug from the route. Prefills the series form and names the series of the exception form. */

@@ -3,18 +3,18 @@ import { useEffect, useId, useState, type FormEvent } from 'react'
 import ConfirmStep from '../../components/ConfirmStep.tsx'
 import ErrorState from '../../components/ErrorState.tsx'
 import { formatDate, formatTime, t, useLocale, type Locale, type MessageKey } from '../../i18n/index.ts'
-import { isApiError } from '../../lib/apiClient.ts'
-import { postDelayApply, postDelayPreview } from '../../lib/contractApi.ts'
+import { isApiError } from '../../lib/api/apiClient.ts'
+import { postDelayApply, postDelayPreview } from '../../lib/api/contractApi.ts'
 import type {
   DelayApplyResponse,
   DelayPlan,
   DelayPlanName,
   DelayPreview,
   RemainingSession,
-} from '../../lib/contractTypes.ts'
-import { useApiContext } from '../../lib/crewContext.ts'
-import { organizerMeta } from '../../lib/organizerAuth.ts'
-import { todayQueryKey } from '../../lib/useToday.ts'
+} from '../../lib/api/contractTypes.ts'
+import { useApiContext } from '../../lib/crew/crewContext.ts'
+import { organizerMeta } from '../../lib/auth/organizerAuth.ts'
+import { todayQueryKey } from '../../lib/hooks/useToday.ts'
 
 /** Allowed delay in whole minutes (Requirement 10.3, docs/api.md). */
 export const DELAY_MIN_MINUTES = 1
