@@ -6,6 +6,7 @@ import { useToday } from '../../lib/hooks/useToday.ts'
 import AnnouncementFeed from './AnnouncementFeed.tsx'
 import AskBox from './AskBox.tsx'
 import CalendarLink from './CalendarLink.tsx'
+import { isFeatureEnabled } from '../../lib/features.ts'
 import CheckinForm from './CheckinForm.tsx'
 import EventHero from './EventHero.tsx'
 import SeriesOccurrences from './SeriesOccurrences.tsx'
@@ -27,7 +28,8 @@ export default function PublicEventPage() {
   const today = useToday(slug)
   const timeZone = today.data?.timezone
   const isSeries = config.kind === 'series'
-  const isProgram = config.kind === 'program'
+  // The backend has no check-in endpoint yet; the form waits for `checkin`.
+  const showCheckin = config.kind === 'program' && isFeatureEnabled('checkin')
 
   return (
     <section data-page="public-event" data-slug={slug} data-kind={config.kind} className="flex min-w-0 flex-col gap-4">
@@ -49,7 +51,7 @@ export default function PublicEventPage() {
         </div>
 
         <div className="contents lg:sticky lg:top-6 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
-          {isProgram && (
+          {showCheckin && (
             <Card order="order-2" boundaryKey={`checkin:${slug}`}>
               <CheckinForm slug={slug} />
             </Card>

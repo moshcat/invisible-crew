@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import ConfirmStep from '../../components/ConfirmStep.tsx'
 import ErrorState from '../../components/ErrorState.tsx'
@@ -11,6 +11,7 @@ import type {
   DelayPlanName,
   DelayPreview,
   RemainingSession,
+  TodayResponse,
 } from '../../lib/api/contractTypes.ts'
 import { useApiContext } from '../../lib/crew/crewContext.ts'
 import { organizerMeta } from '../../lib/auth/organizerAuth.ts'
@@ -65,6 +66,16 @@ function formatEventTime(iso: string, locale: Locale): string {
   const sign = match[1] === '-' ? -1 : 1
   const offsetMs = match[1] === undefined ? 0 : sign * (Number(match[2]) * 60 + Number(match[3])) * 60_000
   return formatTime(new Date(ms + offsetMs).toISOString(), 'UTC', locale)
+}
+
+/**
+ * Server clock minus browser clock, in ms: the server's `now` minus the
+ * browser time the response was stored (`dataUpdatedAt`). 0 when unknown.
+ */
+export function clockOffsetMs(serverNow: string | undefined, receivedAtMs: number): number {
+  if (serverNow === undefined || receivedAtMs <= 0) return 0
+  const serverMs = Date.parse(serverNow)
+  return Number.isNaN(serverMs) ? 0 : serverMs - receivedAtMs
 }
 
 /** `mm:ss` of the whole seconds left. */
@@ -125,8 +136,16 @@ export default function DelayPanel({ slug }: { slug: string }) {
     },
   })
 
+  // Count down on the server's clock: `now` from GET /today minus the browser
+  // time it arrived gives the offset. Reads the dashboard's cached `today`
+  // query and never fetches it; without cached data the offset is 0.
+  const todayCache = useQuery<TodayResponse>({ queryKey: todayQueryKey(ctx.crew, slug), queryFn: skipToken })
+  const serverOffsetMs = clockOffsetMs(todayCache.data?.now, todayCache.dataUpdatedAt)
+
   const expiresAtMs = preview === null ? Number.NaN : Date.parse(preview.expires_at)
-  const secondsLeft = Number.isNaN(expiresAtMs) ? 0 : Math.max(0, Math.ceil((expiresAtMs - now) / 1000))
+  const secondsLeft = Number.isNaN(expiresAtMs)
+    ? 0
+    : Math.max(0, Math.ceil((expiresAtMs - (now + serverOffsetMs)) / 1000))
   const expired = preview !== null && secondsLeft === 0
 
   // Per-second countdown while a preview is live (Requirement 10.6).

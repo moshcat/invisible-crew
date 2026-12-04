@@ -88,6 +88,12 @@ type RosterPanelProps = {
   config: Record<string, unknown>
   /** Series slug of the page. When missing, the Organizer types it. */
   slug?: string
+  /**
+   * Shows the member editor and the swap form. Defaults to `true`; the
+   * Plugin_Registry passes `false` while the backend has no roster
+   * edit/swap endpoints, which leaves a read-only view.
+   */
+  editable?: boolean
 }
 
 /**
@@ -95,7 +101,7 @@ type RosterPanelProps = {
  * assignments and counts; saves the roster and swaps two dates, each only after
  * an explicit yes in the Confirm_Step.
  */
-export default function RosterPanel({ config, slug: slugProp }: RosterPanelProps) {
+export default function RosterPanel({ config, slug: slugProp, editable = true }: RosterPanelProps) {
   useLocale()
   const configSlug = typeof config.slug === 'string' ? config.slug : ''
   const [slugInput, setSlugInput] = useState('')
@@ -121,13 +127,18 @@ export default function RosterPanel({ config, slug: slugProp }: RosterPanelProps
       {slug === '' ? (
         <p>{t('roster_panel.slug_required')}</p>
       ) : (
-        <RosterBody key={slug} slug={slug} configRole={typeof config.role === 'string' ? config.role : ''} />
+        <RosterBody
+          key={slug}
+          slug={slug}
+          configRole={typeof config.role === 'string' ? config.role : ''}
+          editable={editable}
+        />
       )}
     </section>
   )
 }
 
-function RosterBody({ slug, configRole }: { slug: string; configRole: string }) {
+function RosterBody({ slug, configRole, editable }: { slug: string; configRole: string; editable: boolean }) {
   useLocale()
   const ctx = useApiContext()
   const queryClient = useQueryClient()
@@ -257,6 +268,28 @@ function RosterBody({ slug, configRole }: { slug: string; configRole: string }) 
       </div>
 
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start">
+      {!editable ? (
+        <div className="flex min-w-0 flex-col gap-3">
+          <h3 className="font-display text-base font-semibold">{t('roster_panel.members_heading')}</h3>
+          {data.members.length === 0 ? (
+            <p className="text-sm text-fg-secondary">{t('errors.roster_empty')}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-md border border-line bg-code text-sm">
+              {data.members.map((member) => (
+                <li key={member.id} data-member-id={member.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2">
+                  <span className="min-w-0 break-words text-fg">{member.name}</span>
+                  <span className="text-fg-secondary">{t('roster_panel.count', { count: data.counts[member.id] ?? 0 })}</span>
+                  {member.unavailable.length > 0 && (
+                    <span className="w-full font-mono text-xs text-fg-muted">
+                      {t('roster_panel.member_unavailable_dates')}: {member.unavailable.join(', ')}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (
       <div className="flex min-w-0 flex-col gap-3">
         <h3 className="font-display text-base font-semibold">{t('roster_panel.members_heading')}</h3>
         {members.length === 0 && <p className="text-sm text-fg-secondary">{t('errors.roster_empty')}</p>}
@@ -353,6 +386,7 @@ function RosterBody({ slug, configRole }: { slug: string; configRole: string }) 
         )}
         {renderMutationError(saveMutation.error, ['save'])}
       </div>
+      )}
 
       <div className="flex min-w-0 flex-col gap-3">
         <h3 className="font-display text-base font-semibold">{t('roster_panel.assignments_heading')}</h3>
@@ -371,7 +405,7 @@ function RosterBody({ slug, configRole }: { slug: string; configRole: string }) 
             </li>
           ))}
         </ul>
-        {dates.length >= 2 && (
+        {editable && dates.length >= 2 && (
           <div className="flex flex-col gap-2 rounded-md border border-line bg-code p-3">
             <h3 className="font-display text-sm font-semibold">{t('roster_panel.swap_heading')}</h3>
             <div className="grid grid-cols-2 gap-2">
