@@ -158,7 +158,7 @@ function DashboardApp({ slug }: { slug: string }) {
         onBell={questionsItem !== undefined ? () => select(questionsItem.key) : undefined}
       />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-stretch">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <Sidebar
           id={sidebarId}
           crew={crew}
@@ -401,7 +401,7 @@ function Sidebar({
   return (
     <aside
       id={id}
-      className={`${open ? 'flex' : 'hidden'} shrink-0 flex-col justify-between gap-6 rounded-md border border-line bg-code p-3 shadow-sm lg:flex ${collapsed ? 'lg:w-[4.5rem]' : 'lg:w-56'}`}
+      className={`${open ? 'flex' : 'hidden'} shrink-0 flex-col justify-between gap-6 rounded-md border border-line bg-code p-3 shadow-sm lg:sticky lg:top-4 lg:flex lg:h-[calc(100dvh-2rem)] lg:overflow-y-auto ${collapsed ? 'lg:w-[4.5rem]' : 'lg:w-56'}`}
     >
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
@@ -531,7 +531,7 @@ function TodayColumn({ today, query }: { today: ReturnType<typeof useToday>; que
   return (
     <section
       aria-labelledby={headingId}
-      className="flex shrink-0 flex-col gap-3 rounded-md border border-line bg-code p-3 shadow-sm lg:w-64"
+      className="flex shrink-0 flex-col gap-3 rounded-md border border-line bg-code p-3 shadow-sm lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:w-64 lg:overflow-y-auto"
     >
       <h3 id={headingId} className="flex items-center gap-2 px-1 font-display text-sm font-semibold">
         <DashboardIcon name="calendar" />
